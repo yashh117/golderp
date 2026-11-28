@@ -1,0 +1,81 @@
+-- ==========================================================
+-- Gold ERP — demo seed data (ALL NAMES, NUMBERS AND IDS ARE FICTIONAL)
+-- Run after 01_Schema.sql and the patch scripts.
+-- Dates are relative to today so the dashboard always has recent data.
+-- ==========================================================
+USE [GoldERP]
+GO
+SET NOCOUNT ON;
+
+DELETE FROM dbo.G_Invoices;  DELETE FROM dbo.G_MessageLog;
+DELETE FROM dbo.G_SaleRecords; DELETE FROM dbo.G_BuyRecords;
+DELETE FROM dbo.G_Users; DELETE FROM dbo.G_Branches;
+DBCC CHECKIDENT ('dbo.G_Invoices', RESEED, 0) WITH NO_INFOMSGS;
+DBCC CHECKIDENT ('dbo.G_SaleRecords', RESEED, 0) WITH NO_INFOMSGS;
+DBCC CHECKIDENT ('dbo.G_BuyRecords', RESEED, 0) WITH NO_INFOMSGS;
+DBCC CHECKIDENT ('dbo.G_Users', RESEED, 0) WITH NO_INFOMSGS;
+DBCC CHECKIDENT ('dbo.G_Branches', RESEED, 0) WITH NO_INFOMSGS;
+GO
+
+-- ── Branches ───────────────────────────────────────────────
+INSERT INTO dbo.G_Branches (BranchCode, BranchName, City, State, Address, Phone, Email, IsActive) VALUES
+ (N'BR001', N'Branch A - Main', N'Gurugram', N'Haryana', N'Shop No. 12, Demo Plaza, MG Road, Sector 14, Gurugram - 122001', N'9000000001', N'branch-a@example.com', 1),
+ (N'BR002', N'Branch B - Sohna Road', N'Gurugram', N'Haryana', N'Unit 7, Sample Market, Sohna Road, Sector 56, Gurugram - 122011', N'9000000002', N'branch-b@example.com', 1);
+
+-- ── Staff users (the demo app has no login; these appear in "Created By") ──
+INSERT INTO dbo.G_Users (Username, Password, FullName, Role, BranchId, Mobile, Email, IsActive) VALUES
+ (N'manager', N'demo123', N'Arjun Mehta',  N'Admin', 1, N'9000000011', N'manager@example.com', 1),
+ (N'rohit',   N'demo123', N'Rohit Verma',  N'Staff', 1, N'9000000012', N'rohit@example.com',   1),
+ (N'neha',    N'demo123', N'Neha Kapoor',  N'Staff', 1, N'9000000013', N'neha@example.com',    1),
+ (N'sameer',  N'demo123', N'Sameer Khan',  N'Staff', 2, N'9000000014', N'sameer@example.com',  1);
+GO
+
+-- ── Purchases ──────────────────────────────────────────────
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'G-BUY-0001', DATEADD(day, -62, CAST(GETDATE() AS date)), N'Walk-In', N'Aarav Sharma', N'9000000101', N'H.No. 21, Green Park Colony', N'Gurugram', N'Haryana', N'AAAPA0001A', N'XXXXXXXX4521', N'Gold', N'1 article(s)', N'22K', N'71081300', N'Grams', 12.2, 8800.32, 1, 2, DATEADD(day, -62, GETDATE()), N'Cash', NULL, NULL, NULL, N'[{"id":1,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":12.4,"dust":0.2,"net":12.2,"karat":"22","purity":91.67,"purityOverridden":false,"rate":9600,"total":107363.9}]');
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'G-BUY-0002', DATEADD(day, -48, CAST(GETDATE() AS date)), N'Walk-In', N'Priya Malhotra', N'9000000102', N'Flat 504, Lotus Residency, Sector 45', N'Gurugram', N'Haryana', NULL, N'XXXXXXXX7788', N'Gold', N'2 article(s)', N'22K', N'71081300', N'Grams', 13.6, 8211.97, 1, 2, DATEADD(day, -48, GETDATE()), N'UPI', NULL, NULL, N'UPI-DEMO-480021', N'[{"id":1,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":8.75,"dust":0.15,"net":8.6,"karat":"22","purity":91.67,"purityOverridden":false,"rate":9600,"total":75682.75},{"id":2,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":5.1,"dust":0.1,"net":5,"karat":"18","purity":75,"purityOverridden":false,"rate":9600,"total":36000}]');
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'G-BUY-0003', DATEADD(day, -35, CAST(GETDATE() AS date)), N'Walk-In', N'Vikram Singh', N'9000000103', N'12, Model Town', N'Delhi', N'Delhi', N'AAAPA0003C', N'XXXXXXXX1290', N'Gold', N'1 article(s)', N'24K', N'71081300', N'Grams', 20, 9590.4, 1, 3, DATEADD(day, -35, GETDATE()), N'Bank Transfer', N'000011112222', N'DEMO0001234', NULL, N'[{"id":1,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":20,"dust":0,"net":20,"karat":"24","purity":99.9,"purityOverridden":false,"rate":9600,"total":191808}]');
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'G-BUY-0004', DATEADD(day, -21, CAST(GETDATE() AS date)), N'Walk-In', N'Sneha Iyer', N'9000000104', N'B-9, Palm Grove Apartments', N'Faridabad', N'Haryana', NULL, N'XXXXXXXX3345', N'Silver', N'1 article(s)', N'999', N'71069100', N'Grams', 245, 109.89, 1, 2, DATEADD(day, -21, GETDATE()), N'Cash', NULL, NULL, NULL, N'[{"id":1,"itemType":"Silver","itemTypeCustom":"","hsn":"71069100","gross":250,"dust":5,"net":245,"karat":"0","purity":99.9,"purityOverridden":false,"rate":110,"total":26923.05}]');
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'G-BUY-0005', DATEADD(day, -9, CAST(GETDATE() AS date)), N'Walk-In', N'Rahul Gupta', N'9000000105', N'45, Shanti Nagar', N'Gurugram', N'Haryana', N'AAAPA0005E', N'XXXXXXXX9001', N'Gold', N'2 article(s)', N'22K', N'71081300', N'Grams', 133.3, 1107.37, 1, 3, DATEADD(day, -9, GETDATE()), N'UPI', NULL, NULL, N'UPI-DEMO-090317', N'[{"id":1,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":15.6,"dust":0.3,"net":15.3,"karat":"22","purity":91.67,"purityOverridden":false,"rate":9600,"total":134644.9},{"id":2,"itemType":"Silver","itemTypeCustom":"","hsn":"71069100","gross":120,"dust":2,"net":118,"karat":"0","purity":99.9,"purityOverridden":false,"rate":110,"total":12967.02}]');
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'G-BUY-0006', DATEADD(day, -2, CAST(GETDATE() AS date)), N'Walk-In', N'Kavya Reddy', N'9000000106', N'Villa 7, Sunrise Enclave', N'Gurugram', N'Haryana', NULL, N'XXXXXXXX6612', N'Gold', N'1 article(s)', N'18K', N'71081300', N'Grams', 9.1, 7200, 1, 2, DATEADD(day, -2, GETDATE()), N'Cash', NULL, NULL, NULL, N'[{"id":1,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":9.3,"dust":0.2,"net":9.1,"karat":"18","purity":75,"purityOverridden":false,"rate":9600,"total":65520}]');
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'GB-BUY-0001', DATEADD(day, -40, CAST(GETDATE() AS date)), N'Walk-In', N'Manish Yadav', N'9000000107', N'Ward 3, Old Market Road', N'Sohna', N'Haryana', NULL, N'XXXXXXXX2468', N'Gold', N'1 article(s)', N'22K', N'71081300', N'Grams', 6.1, 8800.32, 2, 4, DATEADD(day, -40, GETDATE()), N'Cash', NULL, NULL, NULL, N'[{"id":1,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":6.2,"dust":0.1,"net":6.1,"karat":"22","purity":91.67,"purityOverridden":false,"rate":9600,"total":53681.95}]');
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'GB-BUY-0002', DATEADD(day, -15, CAST(GETDATE() AS date)), N'Walk-In', N'Anjali Chauhan', N'9000000108', N'88, Rose Vihar', N'Gurugram', N'Haryana', N'AAAPA0008H', N'XXXXXXXX1357', N'Gold', N'1 article(s)', N'22K', N'71081300', N'Grams', 24.4, 8800.32, 2, 4, DATEADD(day, -15, GETDATE()), N'Cheque', N'000033334444', N'DEMO0005678', NULL, N'[{"id":1,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":24.8,"dust":0.4,"net":24.4,"karat":"22","purity":91.67,"purityOverridden":false,"rate":9600,"total":214727.81}]');
+INSERT INTO dbo.G_BuyRecords (RecordId, Date, SellerType, FullName, Mobile, Address, City, State, PAN, AadhaarNo, Item, ItemDescription, Carat, HSNCode, WeightUnit, Quantity, Rate, BranchId, CreatedBy, CreatedAt, PaymentMode, BankAccount, IFSCCode, UPIRef, ArticlesJson)
+VALUES (N'GB-BUY-0003', DATEADD(day, -4, CAST(GETDATE() AS date)), N'Walk-In', N'Deepak Joshi', N'9000000109', N'3rd Floor, Silver Heights', N'Gurugram', N'Haryana', NULL, N'XXXXXXXX8080', N'Gold', N'1 article(s)', N'14K', N'71081300', N'Grams', 6.9, 5616, 2, 4, DATEADD(day, -4, GETDATE()), N'UPI', NULL, NULL, N'UPI-DEMO-040555', N'[{"id":1,"itemType":"Gold","itemTypeCustom":"","hsn":"71081300","gross":7,"dust":0.1,"net":6.9,"karat":"14","purity":58.5,"purityOverridden":false,"rate":9600,"total":38750.4}]');
+GO
+
+-- ── Sales ──────────────────────────────────────────────────
+INSERT INTO dbo.G_SaleRecords (SaleId, Date, BuyerType, CustomerName, Mobile, Address, City, State, Email, GSTIN, ItemDescription, HSNCode, WeightUnit, Quantity, Rate, MakingChargeType, MakingCharge, GSTPercent, BranchId, CreatedBy, CreatedAt, ArticlesJson, CGSTPercent, SGSTPercent, CGSTAmount, SGSTAmount, StateCode, PinCode, PaymentMode, SubTotal, GSTAmount, GrandTotal, TaxMode, IGSTPercent, IGSTAmount)
+VALUES (N'G-SAL-0001', DATEADD(day, -55, CAST(GETDATE() AS date)), N'Walk-In', N'Rohan Kapoor', N'9000000201', N'17, Lake View Road', N'Gurugram', N'Haryana', N'rohan.demo@example.com', NULL, N'22K Gold Chain', N'71131910', N'Grams', 18.5, 9600, N'None', 0, 3, 1, 1, DATEADD(day, -55, GETDATE()), N'[{"desc":"22K Gold Chain","hsn":"71131910","unit":"Grams","purity":91.67,"qty":18.5,"rate":9600,"subTotal":162805.92,"gstAmt":4884.18,"total":167690.1}]', 1.5, 1.5, 2442.09, 2442.09, N'06', N'122001', N'UPI', 162805.92, 4884.18, 167690.1, N'GST_SGST', 0, 0);
+INSERT INTO dbo.G_SaleRecords (SaleId, Date, BuyerType, CustomerName, Mobile, Address, City, State, Email, GSTIN, ItemDescription, HSNCode, WeightUnit, Quantity, Rate, MakingChargeType, MakingCharge, GSTPercent, BranchId, CreatedBy, CreatedAt, ArticlesJson, CGSTPercent, SGSTPercent, CGSTAmount, SGSTAmount, StateCode, PinCode, PaymentMode, SubTotal, GSTAmount, GrandTotal, TaxMode, IGSTPercent, IGSTAmount)
+VALUES (N'G-SAL-0002', DATEADD(day, -30, CAST(GETDATE() AS date)), N'Walk-In', N'Meera Nair', N'9000000202', N'C-204, Orchid Towers', N'Gurugram', N'Haryana', NULL, NULL, N'2 Articles', N'71131910', N'Grams', 32, 9600, N'None', 0, 3, 1, 1, DATEADD(day, -30, GETDATE()), N'[{"desc":"22K Gold Bangles (Pair)","hsn":"71131910","unit":"Grams","purity":91.67,"qty":32,"rate":9600,"subTotal":281610.24,"gstAmt":8448.31,"total":290058.55},{"desc":"22K Gold Earrings","hsn":"71131910","unit":"Grams","purity":91.67,"qty":6.4,"rate":9600,"subTotal":56322.05,"gstAmt":1689.66,"total":58011.71}]', 1.5, 1.5, 5068.98, 5068.98, N'06', N'122018', N'Card', 337932.29, 10137.96, 348070.25, N'GST_SGST', 0, 0);
+INSERT INTO dbo.G_SaleRecords (SaleId, Date, BuyerType, CustomerName, Mobile, Address, City, State, Email, GSTIN, ItemDescription, HSNCode, WeightUnit, Quantity, Rate, MakingChargeType, MakingCharge, GSTPercent, BranchId, CreatedBy, CreatedAt, ArticlesJson, CGSTPercent, SGSTPercent, CGSTAmount, SGSTAmount, StateCode, PinCode, PaymentMode, SubTotal, GSTAmount, GrandTotal, TaxMode, IGSTPercent, IGSTAmount)
+VALUES (N'G-SAL-0003', DATEADD(day, -18, CAST(GETDATE() AS date)), N'Walk-In', N'Sunrise Jewels Pvt Ltd (Demo)', N'9000000203', N'Plot 9, Industrial Area Phase 2', N'Jaipur', N'Rajasthan', NULL, N'08AAACD0000D1Z9', N'24K Gold Bar (100g)', N'71081300', N'Grams', 100, 9600, N'None', 0, 3, 1, 1, DATEADD(day, -18, GETDATE()), N'[{"desc":"24K Gold Bar (100g)","hsn":"71081300","unit":"Grams","purity":99.9,"qty":100,"rate":9600,"subTotal":959040,"gstAmt":28771.2,"total":987811.2}]', 0, 0, 0, 0, N'08', N'302001', N'Bank Transfer', 959040, 28771.2, 987811.2, N'IGST', 3, 28771.2);
+INSERT INTO dbo.G_SaleRecords (SaleId, Date, BuyerType, CustomerName, Mobile, Address, City, State, Email, GSTIN, ItemDescription, HSNCode, WeightUnit, Quantity, Rate, MakingChargeType, MakingCharge, GSTPercent, BranchId, CreatedBy, CreatedAt, ArticlesJson, CGSTPercent, SGSTPercent, CGSTAmount, SGSTAmount, StateCode, PinCode, PaymentMode, SubTotal, GSTAmount, GrandTotal, TaxMode, IGSTPercent, IGSTAmount)
+VALUES (N'G-SAL-0004', DATEADD(day, -6, CAST(GETDATE() AS date)), N'Walk-In', N'Arjun Bhatia', N'9000000204', N'56, Civil Lines', N'Gurugram', N'Haryana', NULL, NULL, N'22K Gold Ring', N'71131910', N'Grams', 4.2, 9600, N'None', 0, 3, 1, 1, DATEADD(day, -6, GETDATE()), N'[{"desc":"22K Gold Ring","hsn":"71131910","unit":"Grams","purity":91.67,"qty":4.2,"rate":9600,"subTotal":36961.34,"gstAmt":1108.84,"total":38070.18}]', 1.5, 1.5, 554.42, 554.42, N'06', N'122001', N'Cash', 36961.34, 1108.84, 38070.18, N'GST_SGST', 0, 0);
+INSERT INTO dbo.G_SaleRecords (SaleId, Date, BuyerType, CustomerName, Mobile, Address, City, State, Email, GSTIN, ItemDescription, HSNCode, WeightUnit, Quantity, Rate, MakingChargeType, MakingCharge, GSTPercent, BranchId, CreatedBy, CreatedAt, ArticlesJson, CGSTPercent, SGSTPercent, CGSTAmount, SGSTAmount, StateCode, PinCode, PaymentMode, SubTotal, GSTAmount, GrandTotal, TaxMode, IGSTPercent, IGSTAmount)
+VALUES (N'GB-SAL-0001', DATEADD(day, -25, CAST(GETDATE() AS date)), N'Walk-In', N'Pooja Saini', N'9000000205', N'11, Shiv Colony', N'Sohna', N'Haryana', NULL, NULL, N'22K Gold Mangalsutra', N'71131910', N'Grams', 12.8, 9600, N'None', 0, 3, 2, 1, DATEADD(day, -25, GETDATE()), N'[{"desc":"22K Gold Mangalsutra","hsn":"71131910","unit":"Grams","purity":91.67,"qty":12.8,"rate":9600,"subTotal":112644.1,"gstAmt":3379.32,"total":116023.42}]', 1.5, 1.5, 1689.66, 1689.66, N'06', N'122103', N'UPI', 112644.1, 3379.32, 116023.42, N'GST_SGST', 0, 0);
+INSERT INTO dbo.G_SaleRecords (SaleId, Date, BuyerType, CustomerName, Mobile, Address, City, State, Email, GSTIN, ItemDescription, HSNCode, WeightUnit, Quantity, Rate, MakingChargeType, MakingCharge, GSTPercent, BranchId, CreatedBy, CreatedAt, ArticlesJson, CGSTPercent, SGSTPercent, CGSTAmount, SGSTAmount, StateCode, PinCode, PaymentMode, SubTotal, GSTAmount, GrandTotal, TaxMode, IGSTPercent, IGSTAmount)
+VALUES (N'GB-SAL-0002', DATEADD(day, -3, CAST(GETDATE() AS date)), N'Walk-In', N'Karan Mehra', N'9000000206', N'House 302, Sector 57', N'Gurugram', N'Haryana', NULL, NULL, N'24K Gold Coin (10g)', N'71081300', N'Grams', 10, 9600, N'None', 0, 3, 2, 1, DATEADD(day, -3, GETDATE()), N'[{"desc":"24K Gold Coin (10g)","hsn":"71081300","unit":"Grams","purity":99.9,"qty":10,"rate":9600,"subTotal":95904,"gstAmt":2877.12,"total":98781.12}]', 1.5, 1.5, 1438.56, 1438.56, N'06', N'122011', N'Card', 95904, 2877.12, 98781.12, N'GST_SGST', 0, 0);
+GO
+
+-- ── Invoices (generated from sales through the app's own procedure) ──
+DECLARE @sid INT;
+SELECT @sid = Id FROM dbo.G_SaleRecords WHERE SaleId = N'G-SAL-0001';
+EXEC dbo.sp_G_Invoice_Create @InvoiceId = N'G-INV-0001', @SaleId = @sid, @BranchId = 1, @CreatedBy = 1;
+SELECT @sid = Id FROM dbo.G_SaleRecords WHERE SaleId = N'G-SAL-0002';
+EXEC dbo.sp_G_Invoice_Create @InvoiceId = N'G-INV-0002', @SaleId = @sid, @BranchId = 1, @CreatedBy = 1;
+SELECT @sid = Id FROM dbo.G_SaleRecords WHERE SaleId = N'G-SAL-0003';
+EXEC dbo.sp_G_Invoice_Create @InvoiceId = N'G-INV-0003', @SaleId = @sid, @BranchId = 1, @CreatedBy = 1;
+SELECT @sid = Id FROM dbo.G_SaleRecords WHERE SaleId = N'GB-SAL-0001';
+EXEC dbo.sp_G_Invoice_Create @InvoiceId = N'GB-INV-0001', @SaleId = @sid, @BranchId = 2, @CreatedBy = 1;
+GO
+
+PRINT 'Demo data loaded.';

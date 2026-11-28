@@ -1,0 +1,24 @@
+# Build output
+bin/
+obj/
+publish/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+*.csproj.Backup.tmp
+**/Properties/PublishProfiles/
+
+# Runtime data — never commit customer uploads or encryption keys
+GoldAppV2_CLEAN/wwwroot/uploads/
+GoldAppV2_CLEAN/DataProtectionKeys/
+
+# Local overrides with real credentials
+appsettings.Development.json
+appsettings.*.local.json
+
+# OS
+Thumbs.db
+.DS_Store

@@ -1,0 +1,494 @@
+@model GoldAppV2.Models.InvoiceRecord
+@{
+    ViewData["Title"] = "Invoice — " + Model.InvoiceId;
+
+    // ── Parse multi-article JSON ──────────────────────────────────────────
+    bool hasArticles = !string.IsNullOrWhiteSpace(Model.ArticlesJson);
+    var articleRows  = new List<(string Desc, string HSN, string Unit,
+                                  decimal Qty,  decimal Rate,
+                                  decimal Sub,  decimal GSTAmt, decimal Tot)>();
+
+    if (hasArticles)
+    {
+        var parsed = System.Text.Json.JsonDocument.Parse(Model.ArticlesJson!);
+        foreach (var el in parsed.RootElement.EnumerateArray())
+        {
+            string  desc   = el.TryGetProperty("desc",     out var d)  ? d.GetString()  ?? "" : "";
+            string  hsn    = el.TryGetProperty("hsn",      out var h)  ? h.GetString()  ?? "71081300" : "71081300";
+            string  unit   = el.TryGetProperty("unit",     out var u)  ? u.GetString()  ?? "" : "";
+            decimal qty    = el.TryGetProperty("qty",      out var q)  ? (decimal)q.GetDouble() : 0m;
+            decimal rate   = el.TryGetProperty("rate",     out var r2) ? (decimal)r2.GetDouble() : 0m;
+            decimal sub    = el.TryGetProperty("subTotal", out var s)  ? (decimal)s.GetDouble() : qty * rate;
+            decimal gstAmt = el.TryGetProperty("gstAmt",  out var g)  ? (decimal)g.GetDouble() : 0m;
+            decimal tot    = el.TryGetProperty("total",   out var t)  ? (decimal)t.GetDouble()  : sub + gstAmt;
+            articleRows.Add((desc, hsn, unit, qty, rate, sub, gstAmt, tot));
+        }
+    }
+    else
+    {
+        articleRows.Add((
+            Model.ItemDescription ?? "",
+            Model.HSNCode ?? "71081300",
+            Model.WeightUnit ?? "Grams",
+            Model.Quantity, Model.Rate,
+            Model.SubTotal, Model.GSTAmount,
+            Model.GrandTotal
+        ));
+    }
+
+    // ── Tax mode ─────────────────────────────────────────────────────────
+    bool isIGST = (Model.TaxMode == "IGST");
+
+    // ── Tax values ────────────────────────────────────────────────────────
+    decimal subTotal = Model.SubTotal;
+
+    decimal igstPct = Model.IGSTPercent > 0 ? Model.IGSTPercent : 3m;
+    decimal igstAmt = isIGST
+        ? (Model.IGSTAmount > 0 ? Model.IGSTAmount : subTotal * igstPct / 100m)
+        : 0m;
+
+    decimal cgstPct = !isIGST ? (Model.CGSTPercent > 0 ? Model.CGSTPercent : Model.GSTPercent / 2m) : 0m;
+    decimal sgstPct = !isIGST ? (Model.SGSTPercent > 0 ? Model.SGSTPercent : Model.GSTPercent / 2m) : 0m;
+    decimal cgstAmt = !isIGST ? (Model.CGSTAmount  > 0 ? Model.CGSTAmount  : subTotal * cgstPct / 100m) : 0m;
+    decimal sgstAmt = !isIGST ? (Model.SGSTAmount  > 0 ? Model.SGSTAmount  : subTotal * sgstPct / 100m) : 0m;
+
+    decimal totalTax   = isIGST ? igstAmt : (cgstAmt + sgstAmt);
+    decimal grandTotal = Model.GrandTotal > 0 ? Model.GrandTotal : subTotal + totalTax;
+    decimal roundOff   = Math.Round(grandTotal) - grandTotal;
+    decimal display    = grandTotal + roundOff;
+
+    // ── HSN grouping ──────────────────────────────────────────────────────
+    var hsnGroups = articleRows
+        .GroupBy(a => a.HSN)
+        .Select(g => new {
+            HSN     = g.Key,
+            Taxable = g.Sum(a => a.Sub),
+            GSTAmt  = g.Sum(a => a.GSTAmt)
+        }).ToList();
+
+    string stateDisplay = string.IsNullOrEmpty(Model.State)     ? "Delhi" : Model.State;
+    string codeDisplay  = string.IsNullOrEmpty(Model.StateCode) ? "07"    : Model.StateCode;
+
+    // ── Branch identification ─────────────────────────────────────────────
+    // Branch B = invoice starts with GB- OR SaleId starts with GB- OR BranchName contains "Branch B"
+    bool isBranchB = Model.BranchName?.Contains("Branch B") == true
+                  || Model.InvoiceId?.StartsWith("GB-") == true
+                  || Model.SaleId?.StartsWith("GB-") == true;
+
+    // ── Fiscal Year ───────────────────────────────────────────────────────
+    var today = DateTime.Today;
+    int fy1 = today.Month >= 4 ? today.Year : today.Year - 1;
+    string fiscalYear = $"{fy1}-{(fy1 + 1) % 100:D2}";
+
+    // ── Total quantity ────────────────────────────────────────────────────
+    decimal totalQty = articleRows.Sum(a => a.Qty);
+}
+@functions {
+    static string NTW(long n) {
+        if (n == 0) return "Zero";
+        string[] o = {"","One","Two","Three","Four","Five","Six","Seven","Eight","Nine",
+                       "Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen",
+                       "Seventeen","Eighteen","Nineteen"};
+        string[] t = {"","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"};
+        if (n < 20)       return o[n];
+        if (n < 100)      return t[n/10]+(n%10!=0?" "+o[n%10]:"");
+        if (n < 1000)     return o[n/100]+" Hundred"+(n%100!=0?" "+NTW(n%100):"");
+        if (n < 100000)   return NTW(n/1000)+" Thousand"+(n%1000!=0?" "+NTW(n%1000):"");
+        if (n < 10000000) return NTW(n/100000)+" Lakh"+(n%100000!=0?" "+NTW(n%100000):"");
+        return NTW(n/10000000)+" Crore"+(n%10000000!=0?" "+NTW(n%10000000):"");
+    }
+    static string NTWPaise(decimal amount) {
+        long rupees = (long)Math.Floor(amount);
+        long paise  = (long)Math.Round((amount - rupees) * 100);
+        string result = NTW(rupees) + " Rupees";
+        if (paise > 0) result += " and " + NTW(paise) + " paise";
+        return result + " Only";
+    }
+}
+
+<!-- Page header with action buttons -->
+<div class="page-header">
+    <h2><i class="fas fa-file-invoice me-2" style="color:var(--gold)"></i>Invoice — @Model.InvoiceId</h2>
+    <div class="d-flex gap-2">
+        <a href="/Invoice/Print/@Model.Id" target="_blank" class="btn btn-gold">
+            <i class="fas fa-print me-2"></i>Print / PDF
+        </a>
+        <a href="/Invoice/Index" class="btn btn-outline-gold">
+            <i class="fas fa-arrow-left me-2"></i>Back
+        </a>
+    </div>
+</div>
+
+<style>
+* { box-sizing:border-box; }
+
+/* ── Page ── */
+.inv-page { width:190mm; margin:0 auto; font-family:Arial,sans-serif; font-size:10px; color:#000; }
+
+/* ── Logo ── */
+.inv-logo-area { text-align:center; padding:6px 0 2px; }
+.inv-logo-area img { height:52px; width:auto; }
+
+/* ── "Tax Invoice" title ── */
+.inv-title { text-align:center; font-size:15px; font-weight:bold; padding:4px 0 5px; letter-spacing:0.5px; }
+
+/* ── Main bordered outer box ── */
+.inv-box { border:1px solid #000; display:flex; }
+
+/* ── Left panel ── */
+.inv-left { flex:1; border-right:1px solid #000; display:flex; flex-direction:column; }
+.inv-co    { padding:5px 8px; border-bottom:1px solid #000; }
+.inv-co .cn { font-size:11px; font-weight:bold; }
+.inv-co .ca { font-size:9.5px; line-height:1.7; margin-top:3px; }
+.inv-csgn   { padding:5px 8px; border-bottom:1px solid #000; }
+.inv-buyer2 { padding:5px 8px; }
+.slbl { font-size:9px; color:#555; margin-bottom:1px; }
+.sval { font-weight:bold; font-size:10px; margin-bottom:2px; }
+.saddr { font-size:9.5px; line-height:1.7; }
+
+/* ── Right panel: meta ── */
+.inv-meta { width:49%; }
+.inv-meta table { width:100%; height:100%; border-collapse:collapse; }
+.inv-meta td { font-size:9.5px; padding:2px 6px; border-bottom:1px solid #ddd; vertical-align:top; }
+.inv-meta td:first-child { border-right:1px solid #ddd; }
+.mlbl { color:#555; font-size:9px; }
+.mval { font-weight:bold; font-size:11px; color:#000; }
+
+/* ── Items table ── */
+.inv-items { width:100%; border-collapse:collapse; border:1px solid #000; border-top:none; }
+.inv-items thead th { border:1px solid #000; padding:3px 5px; font-size:9.5px; font-weight:bold; text-align:center; background:#f5f5f5; }
+.inv-items tbody td { padding:3px 5px; font-size:10px; vertical-align:middle; border-left:1px solid #000; border-right:1px solid #000; }
+.inv-items .blank-row td { height:16px; border-top:none; border-bottom:none; }
+.inv-items .subtotal-row td { padding:2px 5px; }
+.inv-items .tax-row td { padding:2px 5px; font-size:10px; }
+.inv-items tfoot td { border:1px solid #000; padding:4px 5px; font-size:10.5px; font-weight:bold; background:#f5f5f5; }
+
+/* ── Words / HSN / tax ── */
+.inv-words { border:1px solid #000; border-top:none; padding:3px 8px; display:flex; justify-content:space-between; align-items:center; }
+.inv-words .wlbl { font-size:9px; color:#555; margin-bottom:1px; }
+.inv-words .wval { font-weight:bold; font-size:11px; }
+.inv-words .eoe  { font-size:9.5px; font-style:italic; }
+
+.inv-hsn { width:100%; border-collapse:collapse; border:1px solid #000; border-top:none; }
+.inv-hsn thead th { border:1px solid #000; padding:2.5px 5px; font-size:9.5px; font-weight:bold; text-align:center; background:#f5f5f5; }
+.inv-hsn tbody td { border:1px solid #000; padding:2.5px 5px; font-size:9.5px; text-align:right; }
+.inv-hsn tfoot td { border:1px solid #000; padding:2.5px 5px; font-size:9.5px; font-weight:bold; text-align:right; background:#f5f5f5; }
+
+.inv-txw { border:1px solid #000; border-top:none; padding:3px 8px; font-size:10px; font-weight:bold; }
+
+/* ── Bottom ── */
+.inv-btm { border:1px solid #000; border-top:none; display:flex; min-height:80px; }
+.inv-decl { flex:1; padding:6px 8px; border-right:1px solid #ccc; }
+.inv-decl .dtitle { font-weight:bold; font-size:9.5px; margin-bottom:3px; text-decoration:underline; }
+.inv-decl .dtxt { font-size:9px; color:#444; line-height:1.65; }
+.inv-sig-r { width:220px; padding:6px 8px; text-align:right; }
+.inv-sig-r .sf { font-weight:bold; font-size:10px; margin-bottom:30px; }
+.inv-sig-r .sa { font-size:9.5px; border-top:1px solid #000; padding-top:3px; }
+
+/* ── Footer ── */
+.inv-foot { border:1px solid #000; border-top:none; text-align:center; padding:3px 8px; font-size:9.5px; font-style:italic; color:#555; }
+
+/* ── Utility ── */
+.tc { text-align:center; } .tr { text-align:right; } .tl { text-align:left; }
+.bold { font-weight:bold; } .ital { font-style:italic; }
+</style>
+
+<div class="inv-page">
+
+<!-- ── Logo ── -->
+<div class="inv-logo-area">
+    <img src="@(ViewBag.LogoBase64 ?? Url.Content("~/logos/logo.svg"))" alt="Aurum Gold Traders" />
+</div>
+
+<!-- ── Title ── -->
+<div class="inv-title">Tax Invoice</div>
+
+<!-- ── Main Box ── -->
+<div class="inv-box">
+
+    <!-- LEFT: Company → Consignee → Buyer -->
+    <div class="inv-left">
+        <div class="inv-co">
+            <div class="cn">AURUM GOLD TRADERS @fiscalYear</div>
+            <div class="ca">
+                @if (isBranchB)
+                {
+                    <text>Unit 7, Sample Market, Sohna Road,<br>
+                    Sector 56, Gurugram,<br>
+                    Haryana, 122011<br></text>
+                }
+                else
+                {
+                    <text>Shop No. 12, Demo Plaza, MG Road,<br>
+                    Sector 14, Gurugram 122001<br></text>
+                }
+                GSTIN/UIN: 06ABCDE1234F1Z5<br>
+                State Name :&nbsp; Haryana, Code :&nbsp; 06
+            </div>
+        </div>
+
+        <div class="inv-csgn">
+            <div class="slbl">Consignee (Ship to)</div>
+            <div class="sval">@(Model.CustomerName?.ToUpper())</div>
+            <div class="saddr">
+                @Model.CustomerAddress<br>
+                @if (!string.IsNullOrEmpty(Model.City)) {
+                    <text>@Model.City@(!string.IsNullOrEmpty(Model.PinCode) ? " — " + Model.PinCode : "")<br></text>
+                }
+                @if (!string.IsNullOrEmpty(Model.GSTIN)) { <text>GSTIN/UIN &nbsp;:&nbsp; @Model.GSTIN<br></text> }
+                State Name &nbsp;:&nbsp; @stateDisplay, Code :&nbsp; @codeDisplay
+            </div>
+        </div>
+
+        <div class="inv-buyer2">
+            <div class="slbl">Buyer (Bill to)</div>
+            <div class="sval">@(Model.CustomerName?.ToUpper())</div>
+            <div class="saddr">
+                @Model.CustomerAddress<br>
+                @if (!string.IsNullOrEmpty(Model.City)) {
+                    <text>@Model.City@(!string.IsNullOrEmpty(Model.PinCode) ? " — " + Model.PinCode : "")<br></text>
+                }
+                @if (!string.IsNullOrEmpty(Model.GSTIN)) { <text>GSTIN/UIN &nbsp;:&nbsp; @Model.GSTIN<br></text> }
+                State Name &nbsp;:&nbsp; @stateDisplay, Code :&nbsp; @codeDisplay
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: Meta fields -->
+    <div class="inv-meta">
+        <table>
+            <tr>
+                <td class="mlbl">Invoice No.</td>
+                <td class="mlbl">Dated</td>
+            </tr>
+            <tr>
+                <td class="mval">@Model.InvoiceId</td>
+                <td class="mval">@Model.InvoiceDate.ToString("d-MMM-yy")</td>
+            </tr>
+            <tr>
+                <td class="mlbl">Delivery Note</td>
+                <td class="mlbl">Mode/Terms of Payment</td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+                <td>@(string.IsNullOrEmpty(Model.PaymentMode) ? "" : Model.PaymentMode)</td>
+            </tr>
+            <tr>
+                <td class="mlbl">Reference No. &amp; Date.</td>
+                <td class="mlbl">Other References</td>
+            </tr>
+            <tr>
+                <td>@(string.IsNullOrEmpty(Model.SaleId) ? "" : Model.SaleId)</td>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td class="mlbl">Buyer's Order No.</td>
+                <td class="mlbl">Dated</td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td class="mlbl">Dispatch Doc No.</td>
+                <td class="mlbl">Delivery Note Date</td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td class="mlbl">Dispatched through</td>
+                <td class="mlbl">Destination</td>
+            </tr>
+            <tr>
+                <td>&nbsp;</td>
+                <td>@(string.IsNullOrEmpty(Model.City) ? "" : Model.City)</td>
+            </tr>
+            <tr>
+                <td class="mlbl" colspan="2">Terms of Delivery</td>
+            </tr>
+            <tr>
+                <td colspan="2" style="font-size:9px;color:#444">
+                    @(isIGST ? $"IGST {igstPct}%" : $"CGST {cgstPct}% + SGST {sgstPct}%")
+                    &nbsp;|&nbsp;
+                    Created by: @(string.IsNullOrEmpty(Model.CreatedByName) ? "—" : Model.CreatedByName)
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- ── Items Table ── -->
+<table class="inv-items">
+    <thead>
+        <tr>
+            <th style="width:24px">SI<br>No.</th>
+            <th style="text-align:left;padding-left:6px;">Description of Goods</th>
+            <th style="width:70px">HSN/SAC</th>
+            <th style="width:90px">Quantity</th>
+            <th style="width:82px">Rate<br><span style="font-weight:normal;font-size:8px">(Incl. of Tax)</span></th>
+            <th style="width:88px">Amount</th>
+        </tr>
+    </thead>
+    <tbody>
+        @{ int sl = 1; }
+        @foreach (var row in articleRows)
+        {
+            <tr>
+                <td class="tc">@sl</td>
+                <td class="bold tl" style="padding-left:6px">@row.Desc.ToUpper()</td>
+                <td class="tc">@row.HSN</td>
+                <td class="tr">@row.Qty.ToString("F3") @row.Unit</td>
+                <td class="tr">@row.Rate.ToString("N2")</td>
+                <td class="tr">@row.Sub.ToString("N2")</td>
+            </tr>
+            sl++;
+        }
+
+        <!-- Sub-total before tax -->
+        <tr class="subtotal-row">
+            <td style="border:none" colspan="5"></td>
+            <td class="tr" style="border-left:1px solid #000;border-right:1px solid #000;">@subTotal.ToString("N2")</td>
+        </tr>
+
+        <!-- Tax rows -->
+        @if (isIGST)
+        {
+            <tr class="tax-row">
+                <td colspan="4" class="tr ital" style="border-left:1px solid #000;border-right:1px solid #000;">Igst @igstPct%</td>
+                <td style="border:none"></td>
+                <td class="tr" style="border-left:1px solid #000;border-right:1px solid #000;">@igstAmt.ToString("N2")</td>
+            </tr>
+        }
+        else
+        {
+            <tr class="tax-row">
+                <td colspan="4" class="tr ital" style="border-left:1px solid #000;border-right:1px solid #000;">Cgst @cgstPct%</td>
+                <td style="border:none"></td>
+                <td class="tr" style="border-left:1px solid #000;border-right:1px solid #000;">@cgstAmt.ToString("N2")</td>
+            </tr>
+            <tr class="tax-row">
+                <td colspan="4" class="tr ital" style="border-left:1px solid #000;border-right:1px solid #000;">Sgst @sgstPct%</td>
+                <td style="border:none"></td>
+                <td class="tr" style="border-left:1px solid #000;border-right:1px solid #000;">@sgstAmt.ToString("N2")</td>
+            </tr>
+        }
+
+        @if (roundOff != 0) {
+            <tr class="tax-row">
+                <td colspan="4" class="tr ital" style="border-left:1px solid #000;border-right:1px solid #000;">Round Off</td>
+                <td style="border:none"></td>
+                <td class="tr" style="border-left:1px solid #000;border-right:1px solid #000;">@roundOff.ToString("N2")</td>
+            </tr>
+        }
+
+        @{ int blanks = Math.Max(2, 8 - articleRows.Count); }
+        @for (int i = 0; i < blanks; i++) {
+            <tr class="blank-row"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="2" class="tc">Total</td>
+            <td class="tc"></td>
+            <td class="tr">@totalQty.ToString("F3") gram</td>
+            <td></td>
+            <td class="tr">&#8377; @display.ToString("N2")</td>
+        </tr>
+    </tfoot>
+</table>
+
+<!-- ── Amount in Words ── -->
+<div class="inv-words">
+    <div>
+        <div class="wlbl">Amount Chargeable (in words)</div>
+        <div class="wval">INR @NTW((long)Math.Round(display)) Only</div>
+    </div>
+    <div class="eoe">E. &amp; O.E</div>
+</div>
+
+<!-- ── HSN Summary ── -->
+<table class="inv-hsn">
+    <thead>
+        <tr>
+            <th rowspan="2" style="text-align:left;padding-left:6px;width:80px">HSN/SAC</th>
+            <th rowspan="2">Taxable<br>Value</th>
+            @if (isIGST) {
+                <th colspan="2">IGST</th>
+            } else {
+                <th colspan="2">Central Tax</th>
+                <th colspan="2">State Tax</th>
+            }
+            <th rowspan="2">Total<br>Tax Amount</th>
+        </tr>
+        <tr>
+            <th style="width:42px">Rate</th>
+            <th style="width:80px">Amount</th>
+            @if (!isIGST) {
+                <th style="width:42px">Rate</th>
+                <th style="width:80px">Amount</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var hg in hsnGroups)
+        {
+            @if (isIGST) {
+                decimal hi = hg.Taxable * igstPct / 100m;
+                <tr>
+                    <td style="text-align:left;padding-left:6px">@hg.HSN</td>
+                    <td>@hg.Taxable.ToString("N2")</td>
+                    <td>@igstPct%</td>
+                    <td>@hi.ToString("N2")</td>
+                    <td>@hi.ToString("N2")</td>
+                </tr>
+            } else {
+                decimal hc = hg.Taxable * cgstPct / 100m;
+                decimal hs = hg.Taxable * sgstPct / 100m;
+                <tr>
+                    <td style="text-align:left;padding-left:6px">@hg.HSN</td>
+                    <td>@hg.Taxable.ToString("N2")</td>
+                    <td>@cgstPct%</td><td>@hc.ToString("N2")</td>
+                    <td>@sgstPct%</td><td>@hs.ToString("N2")</td>
+                    <td>@((hc+hs).ToString("N2"))</td>
+                </tr>
+            }
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <td style="text-align:left;padding-left:6px">Total</td>
+            <td>@subTotal.ToString("N2")</td>
+            @if (isIGST) {
+                <td>@igstPct%</td><td>@igstAmt.ToString("N2")</td>
+            } else {
+                <td>@cgstPct%</td><td>@cgstAmt.ToString("N2")</td>
+                <td>@sgstPct%</td><td>@sgstAmt.ToString("N2")</td>
+            }
+            <td>@totalTax.ToString("N2")</td>
+        </tr>
+    </tfoot>
+</table>
+
+<!-- ── Tax Amount in Words ── -->
+<div class="inv-txw">
+    Tax Amount (in words) :&nbsp;&nbsp;INR @NTWPaise(totalTax)
+</div>
+
+<!-- ── Declaration + Signatory ── -->
+<div class="inv-btm">
+    <div class="inv-decl">
+        <div class="dtitle">Declaration</div>
+        <div class="dtxt">We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</div>
+    </div>
+    <div class="inv-sig-r">
+        <div class="sf">for AURUM GOLD TRADERS @fiscalYear</div>
+        <div class="sa">Authorised Signatory</div>
+    </div>
+</div>
+
+<!-- ── Footer ── */
+<div class="inv-foot">This is a Computer Generated Invoice</div>
+
+</div><!-- /inv-page -->

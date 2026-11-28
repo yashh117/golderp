@@ -1,0 +1,540 @@
+﻿@model GoldAppV2.Models.SaleRecord
+@{ ViewData["Title"] = "Edit Sale"; }
+
+<style>
+.purchase-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; gap:16px; flex-wrap:wrap; }
+.purchase-title  { font-size:22px; font-weight:700; color:var(--text-dark); margin:0; }
+.purchase-date-wrap { display:flex; align-items:center; gap:10px; }
+.purchase-date-wrap label { font-size:12px; font-weight:700; color:var(--text-muted); white-space:nowrap; text-transform:uppercase; letter-spacing:.5px; }
+.purchase-date-wrap input { width:160px; }
+
+/* ── Section Cards ── */
+.section-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:20px; box-shadow:var(--shadow-sm); }
+.section-card-header { background:linear-gradient(90deg,#FFF8E6,#FFFDF7); border-bottom:1px solid var(--border-soft); border-left:4px solid var(--gold); padding:13px 20px; font-size:13px; font-weight:700; color:var(--text-dark); display:flex; align-items:center; gap:8px; text-transform:uppercase; letter-spacing:.5px; }
+.section-card-body { padding:20px; }
+
+/* ── Articles Table ── */
+.articles-table-wrap { overflow-x:auto; border-radius:var(--radius); border:1px solid var(--border); }
+.articles-table { width:100%; min-width:860px; border-collapse:collapse; font-size:12.5px; }
+.articles-table thead th { background:linear-gradient(180deg,#FFF8E6,#FFF3D0); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--text-mid); border-bottom:2px solid var(--gold-border); padding:10px 8px; white-space:nowrap; text-align:center; }
+.articles-table thead th.left { text-align:left; }
+.articles-table tbody td { padding:7px; border-bottom:1px solid var(--border-soft); vertical-align:middle; }
+.articles-table tbody tr:last-child td { border-bottom:none; }
+.articles-table tbody tr:hover td { background:#FFFBF2; }
+.articles-table .form-control, .articles-table .form-select { padding:5px 8px; font-size:12px; }
+.row-num { font-size:11px; font-weight:700; color:var(--text-light); text-align:center; width:30px; }
+.btn-remove-row { width:28px; height:28px; border-radius:50%; border:none; background:var(--red-pale); color:var(--red); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; transition:all .15s; margin:auto; }
+.btn-remove-row:hover { background:var(--red); color:#fff; }
+.btn-remove-row:disabled { opacity:.3; cursor:not-allowed; }
+.btn-add-article { display:flex; align-items:center; gap:8px; padding:10px 20px; background:transparent; border:2px dashed var(--gold-border); border-radius:var(--radius); color:var(--gold); font-size:13px; font-weight:600; cursor:pointer; transition:all .2s; margin-top:12px; width:100%; justify-content:center; }
+.btn-add-article:hover { background:var(--gold-pale); border-color:var(--gold-mid); transform:translateY(-1px); }
+.total-cell-val { font-weight:700; color:var(--gold); font-size:13px; white-space:nowrap; }
+.val-sub { font-size:12px; color:#444; font-weight:600; }
+.val-gst { font-size:12px; color:#e74c3c; font-weight:600; }
+
+/* ── Table Footer Totals ── */
+.articles-table tfoot td { padding:10px 8px; background:linear-gradient(180deg,#FFF8E6,#FFF3D0); border-top:2px solid var(--gold-border); font-weight:700; text-align:center; }
+.tfoot-label { color:var(--text-mid); font-size:10px; text-transform:uppercase; letter-spacing:.5px; }
+.tfoot-val     { color:var(--gold); font-size:13px; font-weight:800; }
+.tfoot-val.red { color:#e74c3c; }
+
+/* ── Grand Total Bar ── */
+.grand-total-bar { background:linear-gradient(135deg,#0a1f0a,#1a3a1a); color:white; border-radius:var(--radius-lg); padding:20px 28px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; box-shadow:0 4px 20px rgba(27,122,62,.25); margin-bottom:20px; border:1px solid rgba(46,204,113,.2); }
+.grand-total-label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:1px; opacity:.7; margin-bottom:4px; }
+.grand-total-value { font-size:32px; font-weight:800; color:#2ecc71; letter-spacing:-.5px; }
+.article-count-badge { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:20px; padding:6px 16px; font-size:12px; font-weight:600; }
+
+/* ── GST Section ── */
+.gst-section { background:linear-gradient(135deg,rgba(46,204,113,.04),rgba(52,152,219,.03)); border:1px solid rgba(46,204,113,.15); border-radius:var(--radius-lg); padding:18px 20px; margin-bottom:20px; }
+.gst-section-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#27ae60; margin-bottom:14px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.gst-badge { display:inline-flex; align-items:center; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; }
+.gst-badge.sgst  { background:rgba(230,126,34,.12); color:#e67e22; border:1px solid rgba(230,126,34,.3); }
+.gst-badge.total { background:rgba(231,76,60,.12);  color:#e74c3c; border:1px solid rgba(231,76,60,.3); }
+.gst-input-group { display:flex; align-items:stretch; border:1.5px solid var(--border); border-radius:var(--radius-sm); overflow:hidden; }
+.gst-input-group select { border:none; border-right:1px solid var(--border); border-radius:0; flex:1; min-width:0; font-size:12px; padding:7px 8px; background:var(--white); }
+.gst-input-group input  { border:none; border-radius:0; width:70px; font-size:12px; padding:7px 8px; text-align:center; font-weight:700; }
+.gst-input-group input:focus { outline:none; background:#fffef0; }
+.gst-input-group .pct-lbl { padding:7px 8px; background:#f8f9fa; color:#888; font-size:12px; border-left:1px solid var(--border); display:flex; align-items:center; }
+
+/* ── Tax Preview Cards ── */
+.tax-preview { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-top:16px; }
+.tax-preview-item { background:var(--white); border:1px solid var(--border); border-radius:var(--radius); padding:10px 12px; }
+.tax-preview-lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#888; margin-bottom:4px; }
+.tax-preview-val { font-size:15px; font-weight:800; }
+
+/* ── Edit badge ── */
+.edit-badge { background:linear-gradient(90deg,#fff3cd,#fffbea); border:1px solid #ffc107; border-radius:var(--radius); padding:10px 16px; font-size:11px; color:#856404; display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+</style>
+
+<form asp-action="Edit" method="post" id="saleForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="SaleId" />
+    <input type="hidden" id="articlesJson"   name="articlesJson" />
+    <input type="hidden" id="hf_gstPct"      name="GSTPercent"       value="@Model.GSTPercent" />
+    <input type="hidden" id="hf_sgstPct"     name="SGSTPercent"      value="@Model.SGSTPercent" />
+    <input type="hidden" id="hf_cgstPct"     name="CGSTPercent"      value="0" />
+    <input type="hidden" id="hf_grandTotal"  name="grandTotalHidden" value="@Model.GrandTotal" />
+    <input type="hidden" id="hf_subTotal"    name="SubTotal"         value="@Model.SubTotal" />
+    <input type="hidden" id="hf_gstAmount"   name="GSTAmount"        value="@Model.GSTAmount" />
+    <input type="hidden" id="hf_sgstAmount"  name="SGSTAmount"       value="@Model.SGSTAmount" />
+    <input type="hidden" id="hf_cgstAmount"  name="CGSTAmount"       value="0" />
+
+    <!-- ── Header ── -->
+    <div class="purchase-header">
+        <div>
+            <h2 class="purchase-title">
+                <i class="fas fa-edit me-2" style="color:#f39c12"></i>Edit Sale Entry
+            </h2>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">
+                Sale ID: <strong style="color:#f39c12">@Model.SaleId</strong>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="/Sale/List" class="btn btn-outline-gold">
+                <i class="fas fa-arrow-left me-1"></i> Back
+            </a>
+            <div class="purchase-date-wrap">
+                <label><i class="far fa-calendar-alt me-1"></i>Sale Date</label>
+                <input asp-for="Date" type="date" class="form-control" />
+            </div>
+        </div>
+    </div>
+
+    <div class="edit-badge">
+        <i class="fas fa-pencil-alt"></i>
+        Editing sale <strong>@Model.SaleId</strong>. Changes will update the invoice when regenerated.
+    </div>
+
+    <!-- ── Customer / Consignee Details ── -->
+    <div class="section-card">
+        <div class="section-card-header" style="border-left-color:#f39c12">
+            <i class="fas fa-user"></i> Customer / Consignee Details
+        </div>
+        <div class="section-card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Customer Name <span class="req">*</span></label>
+                    <input asp-for="CustomerName" class="form-control" placeholder="Full name" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Mobile <span class="req">*</span></label>
+                    <input asp-for="Mobile" class="form-control" placeholder="Mobile number" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Alternate Mobile</label>
+                    <input asp-for="AlternateMobile" class="form-control" placeholder="Alt. number" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Address (Ship To) <span class="req">*</span></label>
+                    <input asp-for="Address" class="form-control" placeholder="Full address for invoice" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">City</label>
+                    <input asp-for="City" class="form-control" placeholder="e.g. New Delhi" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Pin Code</label>
+                    <input asp-for="PinCode" class="form-control" placeholder="e.g. 110001" maxlength="6" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">State Name <span class="req">*</span>
+                        <small class="text-muted ms-1">(appears on invoice)</small>
+                    </label>
+                    <input asp-for="State" class="form-control" placeholder="e.g. Delhi" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">State Code <small class="text-muted">(GST)</small></label>
+                    <input asp-for="StateCode" class="form-control" placeholder="07" maxlength="3" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Email</label>
+                    <input asp-for="Email" type="email" class="form-control" placeholder="Email for receipt" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Customer PAN</label>
+                    <input asp-for="PAN" class="form-control" placeholder="ABCDE1234F" maxlength="10" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Customer GSTIN</label>
+                    <input asp-for="GSTIN" class="form-control" placeholder="15-digit GSTIN (optional)" maxlength="15" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Payment Mode</label>
+                    <select asp-for="PaymentMode" class="form-select">
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Card">Card</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cheque">Cheque</option>
+                        <option value="Credit">Credit</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Remarks</label>
+                    <input asp-for="Remarks" class="form-control" placeholder="Notes for invoice" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Articles Table ── -->
+    <div class="section-card">
+        <div class="section-card-header" style="border-left-color:#f39c12">
+            <i class="fas fa-gem"></i> Sale Articles / Items
+            <span class="ms-auto" style="font-size:11px;font-weight:500;color:var(--text-muted);text-transform:none;letter-spacing:0">
+                Edit, add or remove article lines
+            </span>
+        </div>
+        <div class="section-card-body pb-2">
+            <div class="articles-table-wrap">
+                <table class="articles-table" id="articlesTable">
+                    <thead>
+                        <tr>
+                            <th style="width:30px">#</th>
+                            <th class="left" style="min-width:160px">Description of Goods</th>
+                            <th style="width:90px">HSN/SAC</th>
+                            <th style="width:88px">Unit</th>
+                            <th style="width:90px">Quantity</th>
+                            <th style="width:90px">Rate (₹)</th>
+                            <th style="width:95px">Sub Total (₹)</th>
+                            <th style="width:85px">GST Amt (₹)</th>
+                            <th style="width:95px">Total (₹)</th>
+                            <th style="width:36px">Del</th>
+                        </tr>
+                    </thead>
+                    <tbody id="articlesBody"></tbody>
+                    <tfoot id="articlesFooter" style="display:none">
+                        <tr>
+                            <td colspan="6" class="tfoot-label" style="text-align:right;padding-right:12px">Column Totals →</td>
+                            <td><span class="tfoot-val" id="foot_sub">₹0.00</span></td>
+                            <td><span class="tfoot-val red" id="foot_gst">₹0.00</span></td>
+                            <td><span class="tfoot-val" id="foot_total">₹0.00</span></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <button type="button" class="btn-add-article" onclick="addRow()">
+                <i class="fas fa-plus-circle"></i> Add Article Row
+            </button>
+        </div>
+    </div>
+
+    <!-- ── GST Section (GST% + SGST% only) ── -->
+    <div class="gst-section">
+        <div class="gst-section-title">
+            <i class="fas fa-percentage"></i> GST Breakdown — Applies to All Articles
+        </div>
+        <div class="row g-3">
+            <!-- Total GST % -->
+            <div class="col-md-6">
+                <label class="form-label" style="font-size:12px">
+                    GST % <span class="req">*</span>
+                    <span class="gst-badge total ms-1">GST</span>
+                </label>
+                <div class="gst-input-group">
+                    <select id="gstPreset" onchange="onGSTPreset(this.value)">
+                        <option value="0">0% — Exempt</option>
+                        <option value="1.5">1.5%</option>
+                        <option value="3">3% — Jewellery</option>
+                        <option value="5">5%</option>
+                        <option value="12">12%</option>
+                        <option value="15">15%</option>
+                        <option value="18">18%</option>
+                        <option value="28">28%</option>
+                        <option value="custom">Custom...</option>
+                    </select>
+                    <input type="number" id="gstVal" step="0.01" min="0" max="100"
+                           value="@Model.GSTPercent" oninput="onGSTManual(this.value)" placeholder="3" />
+                    <span class="pct-lbl">%</span>
+                </div>
+                <div style="font-size:10px;color:#888;margin-top:3px">Applied on Sub Total of each article row</div>
+            </div>
+
+            <!-- SGST % -->
+            <div class="col-md-6">
+                <label class="form-label" style="font-size:12px">
+                    SGST % <span class="gst-badge sgst ms-1">State GST</span>
+                </label>
+                <div class="gst-input-group">
+                    <select id="sgstPreset" onchange="onSGSTPreset(this.value)">
+                        <option value="0">0%</option>
+                        <option value="0.75">0.75%</option>
+                        <option value="1.5">1.5% — Standard</option>
+                        <option value="2.5">2.5%</option>
+                        <option value="6">6%</option>
+                        <option value="7.5">7.5%</option>
+                        <option value="9">9%</option>
+                        <option value="14">14%</option>
+                        <option value="custom">Custom...</option>
+                    </select>
+                    <input type="number" id="sgstVal" step="0.01" min="0" max="100"
+                           value="@Model.SGSTPercent" oninput="onSGSTManual(this.value)" placeholder="1.5" />
+                    <span class="pct-lbl">%</span>
+                </div>
+                <div style="font-size:10px;color:#888;margin-top:3px">SGST/UTGST column on invoice</div>
+            </div>
+        </div>
+
+        <!-- Tax Preview Cards: Sub Total | SGST | Total GST | Grand Total -->
+        <div class="tax-preview">
+            <div class="tax-preview-item">
+                <div class="tax-preview-lbl">Sub Total</div>
+                <div class="tax-preview-val" id="prev_sub">₹0.00</div>
+            </div>
+            <div class="tax-preview-item">
+                <div class="tax-preview-lbl">SGST (<span id="lbl_sgst">@Model.SGSTPercent</span>%)</div>
+                <div class="tax-preview-val" style="color:#e67e22" id="prev_sgst">₹0.00</div>
+            </div>
+            <div class="tax-preview-item">
+                <div class="tax-preview-lbl">GST (<span id="lbl_gst">@Model.GSTPercent</span>%)</div>
+                <div class="tax-preview-val" style="color:#e74c3c" id="prev_gst">₹0.00</div>
+            </div>
+            <div class="tax-preview-item" style="border-color:var(--gold-border);background:var(--gold-pale)">
+                <div class="tax-preview-lbl" style="color:var(--gold)">Grand Total</div>
+                <div class="tax-preview-val" style="color:var(--gold)" id="prev_grand">₹0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Grand Total Bar ── -->
+    <div class="grand-total-bar">
+        <div>
+            <div class="grand-total-label">Grand Total (Sub Total + GST)</div>
+            <div class="grand-total-value" id="grandTotalDisplay">₹0.00</div>
+        </div>
+        <div class="article-count-badge" id="articleCountBadge">0 Article(s)</div>
+    </div>
+
+    <!-- ── Submit ── -->
+    <div class="section-card">
+        <div class="section-card-body">
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="/Sale/List" class="btn btn-outline-gold btn-lg">Cancel</a>
+                <button type="submit" class="btn btn-gold btn-lg" onclick="prepareSubmit()">
+                    <i class="fas fa-save me-2"></i>Update Sale
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+// ═══════════════════════════════════════════════════════
+// ARTICLES ENGINE — pre-loads from existing ArticlesJson
+// ═══════════════════════════════════════════════════════
+let articles = [], rowId = 0;
+const WEIGHT_UNITS = ['Grams','Tola','Kg','Pieces'];
+
+const existingJson = @Html.Raw(
+    string.IsNullOrEmpty(Model.ArticlesJson)
+        ? "null"
+        : Model.ArticlesJson
+);
+
+function addRow(data) {
+    const id = ++rowId;
+    articles.push({
+        id,
+        desc:     data?.desc     ?? '',
+        hsn:      data?.hsn      ?? '71081300',
+        unit:     data?.unit     ?? 'Grams',
+        qty:      data?.qty      ?? 1,
+        rate:     data?.rate     ?? 0,
+        subTotal: data?.subTotal ?? 0,
+        gstAmt:   data?.gstAmt   ?? 0,
+        total:    data?.total    ?? 0
+    });
+    renderRows();
+    if (!data) {
+        setTimeout(() => {
+            const row = document.querySelector(`tr[data-id="${id}"]`);
+            if (row) row.querySelector('input').focus();
+        }, 50);
+    }
+}
+
+function removeRow(id) {
+    if (articles.length <= 1) return;
+    articles = articles.filter(a => a.id !== id);
+    renderRows();
+}
+
+function getA(id) { return articles.find(a => a.id === id); }
+
+function calcRow(a) {
+    const qty  = parseFloat(a.qty)  || 0;
+    const rate = parseFloat(a.rate) || 0;
+    const gst  = parseFloat(document.getElementById('gstVal').value) || 0;
+    a.subTotal = qty * rate;
+    a.gstAmt   = a.subTotal * gst / 100;
+    a.total    = a.subTotal + a.gstAmt;
+}
+
+function renderRows() {
+    const tbody = document.getElementById('articlesBody');
+    tbody.innerHTML = '';
+    articles.forEach((a, idx) => {
+        calcRow(a);
+        const uOpts = WEIGHT_UNITS.map(u =>
+            `<option value="${u}" ${a.unit===u?'selected':''}>${u}</option>`
+        ).join('');
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-id', a.id);
+        tr.innerHTML = `
+            <td class="row-num">${idx+1}</td>
+            <td>
+                <input type="text" class="form-control" value="${escH(a.desc)}"
+                    placeholder="Description of goods" oninput="onDesc(${a.id},this.value)"
+                    style="min-width:150px"/>
+            </td>
+            <td>
+                <input type="text" class="form-control" value="${escH(a.hsn)}"
+                    placeholder="71081300" oninput="onHSN(${a.id},this.value)"
+                    style="min-width:80px"/>
+            </td>
+            <td>
+                <select class="form-select" onchange="onUnit(${a.id},this.value)"
+                    style="min-width:80px">${uOpts}</select>
+            </td>
+            <td>
+                <input type="number" step="0.001" min="0" class="form-control"
+                    value="${a.qty||''}" placeholder="0.000"
+                    oninput="onQty(${a.id},this.value)" style="min-width:75px"/>
+            </td>
+            <td>
+                <input type="number" step="0.01" min="0" class="form-control"
+                    value="${a.rate||''}" placeholder="0.00"
+                    oninput="onRate(${a.id},this.value)" style="min-width:80px"/>
+            </td>
+            <td style="text-align:right">
+                <span class="val-sub">₹${fmt(a.subTotal)}</span>
+            </td>
+            <td style="text-align:right">
+                <span class="val-gst">₹${fmt(a.gstAmt)}</span>
+            </td>
+            <td style="text-align:right">
+                <span class="total-cell-val">₹${fmt(a.total)}</span>
+            </td>
+            <td>
+                <button type="button" class="btn-remove-row" onclick="removeRow(${a.id})"
+                    ${articles.length<=1?'disabled':''} title="Remove row">
+                    <i class="fas fa-times"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+    updateSummary();
+}
+
+function updateSummary() {
+    const gst  = parseFloat(document.getElementById('gstVal').value)  || 0;
+    const sgst = parseFloat(document.getElementById('sgstVal').value) || 0;
+
+    const totalSub = articles.reduce((s,a) => s + a.subTotal, 0);
+    const totalGST = articles.reduce((s,a) => s + a.gstAmt,   0);
+    const totalAmt = articles.reduce((s,a) => s + a.total,    0);
+    const sgstAmt  = totalSub * sgst / 100;
+    const grand    = totalSub + totalGST;
+
+    // Footer row
+    const footer = document.getElementById('articlesFooter');
+    footer.style.display = articles.length > 1 ? '' : 'none';
+    document.getElementById('foot_sub').textContent   = '₹'+fmt(totalSub);
+    document.getElementById('foot_gst').textContent   = '₹'+fmt(totalGST);
+    document.getElementById('foot_total').textContent = '₹'+fmt(totalAmt);
+
+    // Tax preview
+    document.getElementById('prev_sub').textContent   = '₹'+fmt(totalSub);
+    document.getElementById('prev_sgst').textContent  = '₹'+fmt(sgstAmt);
+    document.getElementById('prev_gst').textContent   = '₹'+fmt(totalGST);
+    document.getElementById('prev_grand').textContent = '₹'+fmt(grand);
+
+    // Labels
+    document.getElementById('lbl_gst').textContent  = gst;
+    document.getElementById('lbl_sgst').textContent = sgst;
+
+    // Grand total bar
+    document.getElementById('grandTotalDisplay').textContent = '₹'+fmt(grand);
+    document.getElementById('articleCountBadge').textContent = articles.length+' Article(s)';
+
+    // Hidden fields
+    document.getElementById('hf_grandTotal').value = grand.toFixed(2);
+    document.getElementById('hf_subTotal').value   = totalSub.toFixed(2);
+    document.getElementById('hf_gstAmount').value  = totalGST.toFixed(2);
+    document.getElementById('hf_sgstAmount').value = sgstAmt.toFixed(2);
+    document.getElementById('hf_cgstAmount').value = '0';
+    document.getElementById('hf_gstPct').value     = gst;
+    document.getElementById('hf_sgstPct').value    = sgst;
+    document.getElementById('hf_cgstPct').value    = '0';
+}
+
+// Row field handlers
+function onDesc(id,v) { getA(id).desc=v; }
+function onHSN(id,v)  { getA(id).hsn=v; }
+function onUnit(id,v) { getA(id).unit=v; }
+function onQty(id,v)  { getA(id).qty=parseFloat(v)||0; renderRows(); }
+function onRate(id,v) { getA(id).rate=parseFloat(v)||0; renderRows(); }
+
+// ── GST Handlers ──
+function onGSTPreset(v) {
+    if (v === 'custom') return;
+    document.getElementById('gstVal').value = v;
+    renderRows();
+}
+function onGSTManual(v) {
+    syncSel('gstPreset', v);
+    renderRows();
+}
+function onSGSTPreset(v) {
+    if (v === 'custom') return;
+    document.getElementById('sgstVal').value = v;
+    renderRows();
+}
+function onSGSTManual(v) {
+    syncSel('sgstPreset', v);
+    renderRows();
+}
+function syncSel(id, val) {
+    const sel = document.getElementById(id);
+    let found = false;
+    for (let o of sel.options) {
+        if (o.value !== 'custom' && Math.abs(parseFloat(o.value) - parseFloat(val)) < 0.001) {
+            sel.value = o.value; found = true; break;
+        }
+    }
+    if (!found) sel.value = 'custom';
+}
+
+// ── Submit ──
+function prepareSubmit() {
+    document.getElementById('articlesJson').value = JSON.stringify(
+        articles.map(a => ({
+            desc: a.desc, hsn: a.hsn, unit: a.unit,
+            qty: a.qty, rate: a.rate,
+            subTotal: a.subTotal, gstAmt: a.gstAmt, total: a.total
+        }))
+    );
+    updateSummary();
+}
+
+function fmt(v)  { return (parseFloat(v)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function escH(s) { return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', () => {
+    syncSel('gstPreset',  document.getElementById('gstVal').value);
+    syncSel('sgstPreset', document.getElementById('sgstVal').value);
+
+    if (existingJson && Array.isArray(existingJson) && existingJson.length > 0) {
+        existingJson.forEach(a => addRow(a));
+    } else {
+        addRow(null);
+    }
+});
+</script>
+}
+

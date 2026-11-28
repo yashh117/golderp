@@ -1,0 +1,112 @@
+﻿@model List<GoldAppV2.Models.MessageLog>
+@{
+    ViewData["Title"] = "Message Log";
+}
+
+<div class="page-header">
+    <h2><i class="fas fa-comment-dots me-2" style="color:var(--gold)"></i>Message Log</h2>
+</div>
+
+@if (Model.Any())
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><div class="stat-card stat-gold"><div class="stat-icon"><i class="fas fa-envelope"></i></div><div class="stat-value">@Model.Count</div><div class="stat-label">Total Messages</div></div></div>
+        <div class="col-md-3"><div class="stat-card stat-green"><div class="stat-icon"><i class="fas fa-check-circle"></i></div><div class="stat-value">@Model.Count(m => m.Status == "SENT")</div><div class="stat-label">Sent</div></div></div>
+        <div class="col-md-3"><div class="stat-card stat-red"><div class="stat-icon"><i class="fas fa-times-circle"></i></div><div class="stat-value">@Model.Count(m => m.Status == "FAILED")</div><div class="stat-label">Failed</div></div></div>
+        <div class="col-md-3"><div class="stat-card stat-blue"><div class="stat-icon"><i class="fab fa-whatsapp"></i></div><div class="stat-value">@Model.Count(m => m.MessageType == "WHATSAPP")</div><div class="stat-label">WhatsApp</div></div></div>
+    </div>
+}
+
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Date/Time</th>
+                    <th>Sale ID</th>
+                    <th>Type</th>
+                    <th>Recipient</th>
+                    <th>Status</th>
+                    <th>Sent At</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2 d-block opacity-25"></i>
+                            No messages sent yet. Messages are sent automatically when a sale is created.
+                        </td>
+                    </tr>
+                }
+                @foreach (var m in Model)
+                {
+                    <tr>
+                        <td>@m.CreatedAt.ToString("dd-MM-yyyy hh:mm tt")</td>
+                        <td><strong>@m.RefNo</strong></td>
+                        <td>
+                            @if (m.MessageType == "WHATSAPP")
+                            {
+                                <span class="badge" style="background:#25D366;color:#fff"><i class="fab fa-whatsapp me-1"></i>WhatsApp</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-blue"><i class="fas fa-envelope me-1"></i>Email</span>
+                            }
+                        </td>
+                        <td>@m.Recipient</td>
+                        <td>
+                            @if (m.Status == "SENT")
+                            {
+                                <span class="badge badge-green"><i class="fas fa-check me-1"></i>Sent</span>
+                            }
+                            else if (m.Status == "FAILED")
+                            {
+                                <span class="badge badge-red" title="@m.ErrorMessage"><i class="fas fa-times me-1"></i>Failed</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-gold">@m.Status</span>
+                            }
+                        </td>
+                        <td>@(m.SentAt.HasValue? m.SentAt.Value.ToString("hh:mm tt") : "-")</td>
+                        <td>
+                            <button class="btn btn-outline-gold btn-sm" onclick="showMsg('@m.Id')"
+                                    data-msg="@System.Net.WebUtility.HtmlEncode(m.MessageBody)">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Message Modal -->
+<div class="modal fade" id="msgModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="background:#1a1a2e;border:1px solid var(--gold)">
+            <div class="modal-header" style="border-color:var(--gold)">
+                <h5 class="modal-title text-gold">Message Content</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <pre id="msgContent" style="color:#eee;white-space:pre-wrap;font-size:13px;line-height:1.6"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function showMsg(id) {
+            var btn = event.target.closest('button');
+            var msg = btn.getAttribute('data-msg');
+            document.getElementById('msgContent').textContent = msg;
+            new bootstrap.Modal(document.getElementById('msgModal')).show();
+        }
+    </script>
+}

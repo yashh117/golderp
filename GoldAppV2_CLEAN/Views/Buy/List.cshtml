@@ -1,0 +1,325 @@
+@model List<GoldAppV2.Models.BuyRecord>
+@{
+    ViewData["Title"] = "Purchase List";
+
+    bool IsAdmin()
+    {
+        return User.IsInRole("Admin") ||
+               User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value == "Admin";
+    }
+
+    // Same resolver the Excel export uses, so the file always matches the screen.
+    var rows = Model.Select(b => GoldAppV2.Infrastructure.BuyRecordHelper.GetRow(b)).ToList();
+
+    decimal statTotal = rows.Sum(r => r.Total);
+    decimal statWeight = rows.Sum(r => r.Weight);
+    decimal statAvg = Model.Any() ? statTotal / Model.Count : 0;
+
+    var monthOptions = Model
+        .Select(b => b.Date.ToString("yyyy-MM"))
+        .Distinct()
+        .OrderByDescending(m => m)
+        .ToList();
+
+    var users = ViewBag.Users as List<GoldAppV2.Models.GoldUser> ?? new List<GoldAppV2.Models.GoldUser>();
+    int? selectedCreatedBy = ViewBag.CreatedBy as int?;
+    string selectedBranch = ViewBag.Branch as string ?? "";
+}
+
+<!-- ══ PAGE HEADER ══ -->
+<div class="page-header">
+    <h2><i class="fas fa-list me-2" style="color:var(--gold)"></i>Purchase List</h2>
+    <a href="/Buy/Create" class="btn btn-gold">
+        <i class="fas fa-plus me-2"></i>New Purchase
+    </a>
+</div>
+
+<!-- ══ ALERTS ══ -->
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- ══ SEARCH ══ -->
+<form method="get" id="filterForm" class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+    <input type="text" name="search" value="@ViewBag.Search" class="form-control"
+           placeholder="Search name, ID, mobile..." style="max-width:260px" />
+    <select name="item" class="form-select" style="max-width:140px">
+        <option value="">All Items</option>
+        <option value="Gold" selected="@(ViewBag.Item == "Gold" ? "selected" : null)">Gold</option>
+        <option value="Silver" selected="@(ViewBag.Item == "Silver" ? "selected" : null)">Silver</option>
+    </select>
+
+    <!-- ══ CREATED BY FILTER ══ -->
+    <select name="createdBy" class="form-select" style="max-width:180px">
+        <option value="">All Users</option>
+        @foreach (var u in users)
+        {
+            <option value="@u.UserId" selected="@(selectedCreatedBy == u.UserId ? "selected" : null)">@u.FullName</option>
+        }
+    </select>
+
+    <!-- ══ BRANCH FILTER ══ -->
+    <select name="branch" class="form-select" style="max-width:160px">
+        <option value="" selected="@(selectedBranch == "" ? "selected" : null)">All Branches</option>
+        <option value="A" selected="@(selectedBranch == "A" ? "selected" : null)">🏠 Branch A</option>
+        <option value="B" selected="@(selectedBranch == "B" ? "selected" : null)">🏢 Branch B</option>
+    </select>
+
+    <!-- ══ MONTH FILTER (client-side only) ══ -->
+    <select id="monthFilter" class="form-select" style="max-width:170px">
+        <option value="">All Months</option>
+        @foreach (var m in monthOptions)
+        {
+            <option value="@m">@DateTime.ParseExact(m, "yyyy-MM", null).ToString("MMMM yyyy")</option>
+        }
+    </select>
+
+    <button type="submit" class="btn btn-blue">
+        <i class="fas fa-search me-1"></i>Search
+    </button>
+    <a href="/Buy/List" class="btn btn-outline-gold">Clear</a>
+
+    <!-- ══ EXPORT EXCEL — always exports everything; filter inside Excel ══ -->
+    <a href="/Buy/ExportExcel"
+       class="btn ms-auto" style="background:#1d6f42;color:#fff;font-weight:600;"
+       title="Export all purchases — every filter is a column you can sort/filter in Excel">
+        <i class="fas fa-file-excel me-1"></i>Export Excel
+    </a>
+</form>
+
+<!-- ══ STAT CARDS ══ -->
+@if (Model.Any())
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <div class="stat-card stat-gold">
+                <div class="stat-icon"><i class="fas fa-list"></i></div>
+                <div class="stat-value">@Model.Count</div>
+                <div class="stat-label">Total Records</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-blue">
+                <div class="stat-icon"><i class="fas fa-weight"></i></div>
+                <div class="stat-value">@string.Format("{0:N2}", statWeight)g</div>
+                <div class="stat-label">Total Weight</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-green">
+                <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+                <div class="stat-value">₹@string.Format("{0:N0}", statTotal)</div>
+                <div class="stat-label">Total Amount</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-red">
+                <div class="stat-icon"><i class="fas fa-calculator"></i></div>
+                <div class="stat-value">₹@string.Format("{0:N0}", statAvg)</div>
+                <div class="stat-label">Avg Amount</div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ══ TABLE ══ -->
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Record ID</th>
+                    <th>Date</th>
+                    <th>Name</th>
+                    <th>Mobile</th>
+                    <th>Item</th>
+                    <th>HSN Code</th>
+                    <th>Carat</th>
+                    <th>Qty&nbsp;(g)</th>
+                    <th>Rate</th>
+                    <th>Total</th>
+                    <th>Articles</th>
+                    <th>Payment</th>
+                    <th>Created By</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="14" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2 d-block opacity-25"></i>
+                            No records found
+                        </td>
+                    </tr>
+                }
+
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var b = Model[i];
+                    var row = rows[i];
+
+                    int artCount = row.ArticleCount;
+                    string itemDisplay = row.Item;
+                    string caratDisplay = row.Carat;
+                    string hsnDisplay = row.Hsn;
+                    decimal rowTotal = row.Total;
+                    decimal rowQtyG = row.Weight;
+
+                    <tr data-yearmonth="@b.Date.ToString("yyyy-MM")"
+                        data-weight="@rowQtyG.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                        data-total="@rowTotal.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        <td><strong>@b.RecordId</strong></td>
+                        <td>@b.Date.ToString("dd-MM-yyyy")</td>
+                        <td>@b.FullName</td>
+                        <td>@b.Mobile</td>
+                        <td><span class="badge badge-gold">@itemDisplay</span></td>
+                        <td><span class="badge badge-silver" style="font-size:11px">@hsnDisplay</span></td>
+                        <td>@caratDisplay</td>
+                        <td>@rowQtyG.ToString("F2")g</td>
+                        <td>
+                            @if (row.Rate == "Multi")
+                            {
+                                <span class="badge badge-silver">Multi</span>
+                            }
+                            else if (row.Rate == "—")
+                            {
+                                <text>—</text>
+                            }
+                            else
+                            {
+                                <text>₹@row.Rate</text>
+                            }
+                        </td>
+                        <td><strong>₹@rowTotal.ToString("N0")</strong></td>
+                        <td>
+                            @if (artCount > 0)
+                            {
+                                <span class="badge badge-blue">@artCount Article@(artCount > 1 ? "s" : "")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-silver">Single</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(b.PaymentMode))
+                            {
+                                <span class="badge badge-green" style="font-size:10px">@b.PaymentMode</span>
+                            }
+                            else
+                            {
+                                <span style="color:#ccc;font-size:12px">—</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(b.CreatedByName))
+                            {
+                                <span class="badge" style="background:rgba(155,89,182,.15);color:#9b59b6;border:1px solid rgba(155,89,182,.3);font-size:10px;padding:3px 8px;border-radius:20px;font-weight:600">
+                                    <i class="fas fa-user me-1" style="font-size:9px"></i>@b.CreatedByName
+                                </span>
+                            }
+                            else
+                            {
+                                <span style="color:#ccc;font-size:12px">—</span>
+                            }
+                        </td>
+
+                        @* ══ ACTIONS ══ *@
+                        <td class="text-nowrap">
+
+                            @* Purchase Invoice — always visible *@
+                            <a href="/Buy/PurchaseInvoice/@b.Id"
+                               class="btn btn-sm btn-gold"
+                               title="Purchase Invoice"
+                               target="_blank">
+                                <i class="fas fa-file-invoice"></i>
+                            </a>
+
+                            @* View Details — always visible *@
+                            <a href="/Buy/View/@b.Id"
+                               class="btn btn-sm btn-outline-gold"
+                               title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </a>
+
+                            @* Edit & Delete — Admin only *@
+                            @if (IsAdmin())
+                            {
+                                <a href="/Buy/Edit/@b.Id"
+                                   class="btn btn-sm btn-outline-gold"
+                                   title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="/Buy/Delete/@b.Id"
+                                   class="btn btn-sm btn-danger"
+                                   title="Delete"
+                                   onclick="return confirm('Delete record @b.RecordId? This cannot be undone.')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+
+            @if (Model.Any())
+            {
+                <tfoot>
+                    <tr>
+                        <td colspan="7"><strong>TOTAL</strong></td>
+                        <td><strong>@string.Format("{0:N2}", statWeight)g</strong></td>
+                        <td></td>
+                        <td><strong>₹@string.Format("{0:N0}", statTotal)</strong></td>
+                        <td colspan="4"></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+<!-- ══ MONTH FILTER SCRIPT (frontend-only, no reload) ══ -->
+<script>
+    document.getElementById('monthFilter').addEventListener('change', function() {
+        var selected = this.value;
+        var rows = document.querySelectorAll('tbody tr[data-yearmonth]');
+        var count = 0, totalWeight = 0, totalAmount = 0;
+
+        rows.forEach(function(row) {
+            var match = !selected || row.dataset.yearmonth === selected;
+            row.style.display = match ? '' : 'none';
+            if (match) {
+                count++;
+                totalWeight += parseFloat(row.dataset.weight) || 0;
+                totalAmount += parseFloat(row.dataset.total) || 0;
+            }
+        });
+
+        var avg = count > 0 ? totalAmount / count : 0;
+
+        var elCount = document.querySelector('.stat-gold .stat-value');
+        var elWeight = document.querySelector('.stat-blue .stat-value');
+        var elTotal = document.querySelector('.stat-green .stat-value');
+        var elAvg = document.querySelector('.stat-red .stat-value');
+
+        if (elCount) elCount.textContent = count;
+        if (elWeight) elWeight.textContent = totalWeight.toFixed(2) + 'g';
+        if (elTotal) elTotal.textContent = '₹' + Math.round(totalAmount).toLocaleString('en-IN');
+        if (elAvg) elAvg.textContent = '₹' + Math.round(avg).toLocaleString('en-IN');
+
+    });
+</script>
+

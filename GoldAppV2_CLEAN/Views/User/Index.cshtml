@@ -1,0 +1,81 @@
+@model List<GoldAppV2.Models.GoldUser>
+@{ ViewData["Title"] = "User Management"; }
+
+<div class="page-header">
+    <h2><i class="fas fa-users me-2" style="color:var(--gold)"></i>User Management</h2>
+    <a href="/User/Create" class="btn btn-gold"><i class="fas fa-plus me-2"></i>New User</a>
+</div>
+
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Mobile</th>
+                    <th>Email</th>
+                    <th>Branch</th>
+                    <th>Last Login</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int i = 0; }
+                @foreach (var u in Model)
+                {
+                    i++;
+                    <tr style="opacity:@(u.IsActive ? "1" : "0.5")">
+                        <td>@i</td>
+                        <td>
+                            <strong>@u.FullName</strong>
+                            @if (u.Role == "Admin")
+                            { <span class="badge badge-gold ms-1">Admin</span> }
+                        </td>
+                        <td><code style="font-size:13px;color:var(--gold)">@u.Username</code></td>
+                        <td>
+                            <span class="badge @(u.Role=="Admin" ? "badge-gold" : "badge-blue")">
+                                @u.Role
+                            </span>
+                        </td>
+                        <td>@(u.Mobile ?? "—")</td>
+                        <td>@(u.Email ?? "—")</td>
+                        <td>@(u.BranchName ?? "—")</td>
+                        <td style="font-size:12px;color:#888">
+                            @(u.LastLogin.HasValue ? u.LastLogin.Value.ToString("dd-MM-yy hh:mm tt") : "Never")
+                        </td>
+                        <td>
+                            @if (u.IsActive)
+                            { <span class="badge badge-green">Active</span> }
+                            else
+                            { <span class="badge badge-red">Inactive</span> }
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1 flex-wrap">
+                                <a href="/User/Edit/@u.UserId" class="btn btn-sm btn-outline-gold" title="Edit user">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="/User/ChangePassword/@u.UserId" class="btn btn-sm btn-blue" title="Reset password">
+                                    <i class="fas fa-key"></i>
+                                </a>
+                                <a href="/User/Toggle/@u.UserId"
+                                   class="btn btn-sm @(u.IsActive ? "btn-danger" : "btn-success")"
+                                   title="@(u.IsActive ? "Deactivate" : "Activate")"
+                                   onclick="return confirm('@(u.IsActive ? "Deactivate" : "Activate") user @u.FullName?')">
+                                    <i class="fas @(u.IsActive ? "fa-user-slash" : "fa-user-check")"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">No users found</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

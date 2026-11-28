@@ -1,0 +1,2056 @@
+@model GoldAppV2.Models.SaleRecord
+@{
+    ViewData["Title"] = "New Sale";
+}
+
+<style>
+    .purchase-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 24px;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .purchase-title {
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--text-dark);
+        margin: 0;
+    }
+
+    .purchase-date-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .purchase-date-wrap label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .purchase-date-wrap input {
+            width: 160px;
+        }
+
+    .section-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        margin-bottom: 20px;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .section-card-header {
+        background: linear-gradient(90deg,#FFF8E6,#FFFDF7);
+        border-bottom: 1px solid var(--border-soft);
+        border-left: 4px solid var(--gold);
+        padding: 13px 20px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text-dark);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+    }
+
+    .section-card-body {
+        padding: 20px;
+    }
+
+    /* ── Articles Table ── */
+    .articles-table-wrap {
+        overflow-x: auto;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+    }
+
+    .articles-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+        table-layout: fixed;
+    }
+
+        .articles-table thead th {
+            background: linear-gradient(180deg,#FFF8E6,#FFF3D0);
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            color: var(--text-mid);
+            border-bottom: 2px solid var(--gold-border);
+            padding: 10px 8px;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+            .articles-table thead th.left {
+                text-align: left;
+            }
+
+        .articles-table tbody td {
+            padding: 5px 6px;
+            border-bottom: 1px solid var(--border-soft);
+            vertical-align: middle;
+        }
+
+        .articles-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .articles-table tbody tr:hover td {
+            background: #FFFBF2;
+        }
+
+        .articles-table .form-control, .articles-table .form-select {
+            padding: 5px 7px;
+            font-size: 12px;
+            width: 100%;
+        }
+
+    /* Column widths */
+    .col-num {
+        width: 28px;
+    }
+
+    .col-desc {
+        width: 160px;
+    }
+
+    .col-hsn {
+        width: 82px;
+    }
+
+    .col-unit {
+        width: 76px;
+    }
+
+    .col-purity {
+        width: 140px;
+    }
+
+    .col-qty {
+        width: 74px;
+    }
+
+    .col-rate {
+        width: 84px;
+    }
+
+    .col-sub {
+        width: 92px;
+    }
+
+    .col-gst {
+        width: 78px;
+    }
+
+    .col-total {
+        width: 92px;
+    }
+
+    .col-del {
+        width: 30px;
+    }
+
+    .row-num {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-light);
+        text-align: center;
+    }
+
+    /* ── Purity cell ── */
+    .purity-cell-wrap {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .purity-sel {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+        padding: 4px 3px;
+        font-size: 10.5px;
+        background: var(--white);
+        height: 28px;
+    }
+
+    .purity-inp {
+        width: 80px !important;
+        border: 1px solid var(--border);
+        border-left: none;
+        border-radius: 0;
+        padding: 4px 4px;
+        font-size: 11px;
+        text-align: right;
+        font-weight: 700;
+        height: 28px;
+    }
+
+    .purity-pct {
+        padding: 0 4px;
+        font-size: 10px;
+        color: #888;
+        white-space: nowrap;
+        border: 1px solid var(--border);
+        border-left: none;
+        border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        background: #f8f9fa;
+        display: flex;
+        align-items: center;
+        height: 28px;
+    }
+
+    /* ── Editable amount cells ── */
+    .amt-input {
+        border: 1px solid transparent;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        text-align: right;
+        font-size: 12px;
+        font-weight: 600;
+        width: 100%;
+        padding: 3px 5px;
+        transition: border-color .15s,background .15s;
+    }
+
+        .amt-input:focus {
+            border-color: var(--gold-border);
+            background: #fffef5;
+            outline: none;
+        }
+
+        .amt-input.sub-amt {
+            color: #333;
+        }
+
+        .amt-input.tot-amt {
+            color: var(--gold);
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+    .gst-span {
+        font-size: 12px;
+        font-weight: 600;
+        display: block;
+        text-align: right;
+        padding: 3px 5px;
+    }
+
+    /* Add/remove row */
+    .btn-remove-row {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: none;
+        background: var(--red-pale);
+        color: var(--red);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 11px;
+        transition: all .15s;
+        margin: auto;
+    }
+
+        .btn-remove-row:hover {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn-remove-row:disabled {
+            opacity: .3;
+            cursor: not-allowed;
+        }
+
+    .btn-add-article {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background: transparent;
+        border: 2px dashed var(--gold-border);
+        border-radius: var(--radius);
+        color: var(--gold);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .2s;
+        margin-top: 12px;
+        width: 100%;
+        justify-content: center;
+    }
+
+        .btn-add-article:hover {
+            background: var(--gold-pale);
+            border-color: var(--gold-mid);
+            transform: translateY(-1px);
+        }
+
+    /* ── Footer totals ── */
+    .articles-table tfoot td {
+        padding: 10px 8px;
+        background: linear-gradient(180deg,#FFF8E6,#FFF3D0);
+        border-top: 2px solid var(--gold-border);
+        font-weight: 700;
+        text-align: right;
+        padding-right: 6px;
+    }
+
+    .tfoot-val {
+        color: var(--gold);
+        font-size: 13px;
+        font-weight: 800;
+    }
+
+        .tfoot-val.red {
+            color: #e74c3c;
+        }
+
+    /* ── Grand total bar ── */
+    .grand-total-bar {
+        background: linear-gradient(135deg,#0a1f0a,#1a3a1a);
+        color: white;
+        border-radius: var(--radius-lg);
+        padding: 20px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        box-shadow: 0 4px 20px rgba(27,122,62,.25);
+        margin-bottom: 20px;
+        border: 1px solid rgba(46,204,113,.2);
+    }
+
+    .grand-total-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        opacity: .7;
+        margin-bottom: 4px;
+    }
+
+    .grand-total-value {
+        font-size: 32px;
+        font-weight: 800;
+        color: #2ecc71;
+        letter-spacing: -.5px;
+    }
+
+    .article-count-badge {
+        background: rgba(255,255,255,.1);
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 20px;
+        padding: 6px 16px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .inv-preview-note {
+        background: linear-gradient(90deg,#e8f5e9,#f1f8e9);
+        border: 1px solid #a5d6a7;
+        border-radius: var(--radius);
+        padding: 10px 16px;
+        font-size: 11px;
+        color: #2e7d32;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    /* ── GST Section ── */
+    .gst-section {
+        background: linear-gradient(135deg,rgba(46,204,113,.04),rgba(52,152,219,.03));
+        border: 1px solid rgba(46,204,113,.15);
+        border-radius: var(--radius-lg);
+        padding: 18px 20px;
+        margin-bottom: 20px;
+    }
+
+    .gst-section-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #27ae60;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .gst-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+        .gst-badge.sgst {
+            background: rgba(230,126,34,.12);
+            color: #e67e22;
+            border: 1px solid rgba(230,126,34,.3);
+        }
+
+        .gst-badge.cgst {
+            background: rgba(39,174,96,.12);
+            color: #27ae60;
+            border: 1px solid rgba(39,174,96,.3);
+        }
+
+        .gst-badge.igst {
+            background: rgba(52,152,219,.12);
+            color: #2980b9;
+            border: 1px solid rgba(52,152,219,.3);
+        }
+
+        .gst-badge.total {
+            background: rgba(231,76,60,.12);
+            color: #e74c3c;
+            border: 1px solid rgba(231,76,60,.3);
+        }
+
+    .gst-input-group {
+        display: flex;
+        align-items: stretch;
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+    }
+
+        .gst-input-group select {
+            border: none;
+            border-right: 1px solid var(--border);
+            border-radius: 0;
+            flex: 1;
+            min-width: 0;
+            font-size: 12px;
+            padding: 7px 8px;
+            background: var(--white);
+        }
+
+        .gst-input-group input {
+            border: none;
+            border-radius: 0;
+            width: 70px;
+            font-size: 12px;
+            padding: 7px 8px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+            .gst-input-group input:focus {
+                outline: none;
+                background: #fffef0;
+            }
+
+        .gst-input-group .pct-lbl {
+            padding: 7px 8px;
+            background: #f8f9fa;
+            color: #888;
+            font-size: 12px;
+            border-left: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+        }
+
+    .tax-mode-toggle {
+        display: flex;
+        gap: 0;
+        border: 1.5px solid var(--border);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+
+    .tax-mode-btn {
+        flex: 1;
+        padding: 9px 16px;
+        text-align: center;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 700;
+        border: none;
+        transition: all .2s;
+        background: #f8f9fa;
+        color: #666;
+    }
+
+        .tax-mode-btn.active-gst {
+            background: var(--gold);
+            color: #1a1a2e;
+        }
+
+        .tax-mode-btn.active-igst {
+            background: #2980b9;
+            color: #fff;
+        }
+
+        .tax-mode-btn:not(.active-gst):not(.active-igst):hover {
+            background: var(--gold-pale);
+            color: var(--gold);
+        }
+
+    .gst-group-disabled {
+        opacity: .35;
+        pointer-events: none;
+    }
+
+    .tax-preview {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(120px,1fr));
+        gap: 12px;
+        margin-top: 16px;
+    }
+
+    .tax-preview-item {
+        background: var(--white);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+    }
+
+    .tax-preview-lbl {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: #888;
+        margin-bottom: 4px;
+    }
+
+    .tax-preview-val {
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+    .tax-preview-item.igst-card {
+        border-color: rgba(41,128,185,.3);
+        background: rgba(41,128,185,.04);
+    }
+
+        .tax-preview-item.igst-card .tax-preview-lbl {
+            color: #2980b9;
+        }
+
+    /* ── Purity hint below table ── */
+    .purity-legend {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+    }
+
+    .purity-chip {
+        font-size: 10px;
+        background: #FFF8E6;
+        border: 1px solid var(--gold-border);
+        border-radius: 12px;
+        padding: 2px 9px;
+        color: var(--gold);
+        font-weight: 700;
+    }
+
+    /* ── 24K Base Rate Bar ── */
+    .base-rate-bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        background: linear-gradient(90deg,#fffbef,#fffdf5);
+        border: 1.5px solid var(--gold-border);
+        border-radius: var(--radius);
+        padding: 11px 16px;
+        margin-bottom: 14px;
+    }
+
+    .base-rate-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #7a5c00;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 160px;
+    }
+
+        .base-rate-label small {
+            font-size: 10px;
+            font-weight: 500;
+            color: #aaa;
+        }
+
+    .base-rate-input-wrap {
+        display: flex;
+        align-items: center;
+        border: 1.5px solid var(--gold-border);
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+        background: var(--white);
+    }
+
+        .base-rate-input-wrap .br-prefix {
+            padding: 6px 9px;
+            background: #FFF8E6;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--gold);
+            border-right: 1px solid var(--gold-border);
+        }
+
+        .base-rate-input-wrap input {
+            border: none;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: 700;
+            width: 130px;
+            color: #333;
+        }
+
+            .base-rate-input-wrap input:focus {
+                outline: none;
+                background: #fffef0;
+            }
+
+        .base-rate-input-wrap .br-suffix {
+            padding: 6px 9px;
+            background: #f8f9fa;
+            font-size: 11px;
+            color: #888;
+            border-left: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+    .base-rate-formula {
+        font-size: 10.5px;
+        color: #999;
+        line-height: 1.5;
+        flex: 1;
+        min-width: 200px;
+    }
+
+        .base-rate-formula strong {
+            color: #b8860b;
+        }
+
+    @@keyframes purityFlash {
+        0% {
+            background: #fffbe0;
+            border-color: var(--gold)
+        }
+
+        100% {
+            background: transparent;
+            border-color: var(--border)
+        }
+    }
+
+    .purity-auto-flash {
+        animation: purityFlash .6s ease;
+    }
+
+    /* ── Invoice Preview Panel ── */
+    .inv-preview-toggle-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+    }
+    .btn-preview-invoice {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 22px;
+        background: linear-gradient(135deg, #1a237e, #283593);
+        color: #fff;
+        border: none;
+        border-radius: var(--radius);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all .2s;
+        box-shadow: 0 2px 8px rgba(26,35,126,.25);
+    }
+    .btn-preview-invoice:hover {
+        background: linear-gradient(135deg, #283593, #3949ab);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 14px rgba(26,35,126,.35);
+    }
+    .btn-preview-invoice.active {
+        background: linear-gradient(135deg, #b71c1c, #c62828);
+        box-shadow: 0 2px 8px rgba(183,28,28,.25);
+    }
+    .btn-preview-invoice.active:hover {
+        background: linear-gradient(135deg, #c62828, #e53935);
+    }
+    .inv-preview-panel {
+        display: none;
+        background: #f5f5f5;
+        border: 2px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 24px;
+        margin-bottom: 20px;
+        box-shadow: inset 0 2px 8px rgba(0,0,0,.06);
+        overflow-x: auto;
+    }
+    .inv-preview-panel.open {
+        display: block;
+    }
+    .inv-preview-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #666;
+        margin-bottom: 16px;
+        padding-bottom: 8px;
+        border-bottom: 1px dashed #ccc;
+    }
+    .inv-preview-label i { color: #1a237e; }
+    .inv-preview-label .live-dot {
+        width: 8px; height: 8px;
+        background: #4caf50;
+        border-radius: 50%;
+        animation: livePulse 1.5s infinite;
+    }
+    @@keyframes livePulse {
+        0%,100% { opacity: 1; }
+        50% { opacity: .3; }
+    }
+
+    /* Scoped invoice styles inside preview */
+    .inv-preview-inner { background: #fff; padding: 10px; border: 1px solid #ddd; }
+    .inv-preview-inner * { margin: 0; padding: 0; box-sizing: border-box; }
+    .inv-preview-inner { font-family: Arial, sans-serif; font-size: 10.5px; }
+    .inv-preview-inner .inv-header-outer { display:flex; align-items:center; justify-content:space-between; padding:4px 0; max-width: 190mm; margin: 0 auto; }
+    .inv-preview-inner .inv-header-outer .title { font-size:14px; font-weight:bold; letter-spacing:0.8px; border:2px solid #000; padding:3px 14px; }
+    .inv-preview-inner .inv-header-outer .logo-wrap { display:flex; flex-direction:column; align-items:center; flex:1; }
+    .inv-preview-inner .inv-header-outer .logo-wrap img { height:48px; width:auto; display:block; }
+    .inv-preview-inner .inv-header-outer .spacer { width:120px; }
+    .inv-preview-inner .inv-wrap { max-width: 190mm; margin: 0 auto; }
+    .inv-preview-inner .inv { border:2px solid #000; }
+    .inv-preview-inner .inv-top { display:flex; border-bottom:1px solid #000; }
+    .inv-preview-inner .inv-co  { flex:1; padding:5px 8px; border-right:1px solid #000; }
+    .inv-preview-inner .inv-co .cn { font-size:11.5px; font-weight:bold; margin-bottom:2px; }
+    .inv-preview-inner .inv-co .ca { line-height:1.65; font-size:10px; }
+    .inv-preview-inner .inv-meta { width:280px; }
+    .inv-preview-inner .inv-meta table { width:100%; border-collapse:collapse; height:100%; }
+    .inv-preview-inner .inv-meta td { padding:2px 6px; border-left:1px solid #ccc; vertical-align:top; font-size:10px; }
+    .inv-preview-inner .inv-meta .lbl { font-weight:bold; color:#333; }
+    .inv-preview-inner .inv-buyer   { display:flex; border-bottom:1px solid #000; min-height:80px; }
+    .inv-preview-inner .inv-buyer-l { flex:1; padding:5px 8px; border-right:1px solid #000; }
+    .inv-preview-inner .inv-buyer-r { width:280px; padding:5px 8px; }
+    .inv-preview-inner .slbl { font-size:10px; color:#555; margin-bottom:1px; }
+    .inv-preview-inner .sval { font-weight:bold; font-size:10.5px; margin-bottom:1px; }
+    .inv-preview-inner .saddr { line-height:1.65; font-size:10px; }
+    .inv-preview-inner .buyer2 { margin-top:8px; }
+    .inv-preview-inner .inv-items { width:100%; border-collapse:collapse; }
+    .inv-preview-inner .inv-items thead th { font-weight:bold; font-size:10px; padding:3px 5px; border:1px solid #000; text-align:center; background:#fff; white-space:nowrap; }
+    .inv-preview-inner .inv-items tbody td { font-size:10.5px; padding:2.5px 5px; border-left:1px solid #000; border-right:1px solid #000; vertical-align:middle; }
+    .inv-preview-inner .inv-items tbody .blank-row td { height:14px; }
+    .inv-preview-inner .inv-items tbody .tax-row td  { padding:2px 5px; border-color:#bbb; font-size:10px; }
+    .inv-preview-inner .inv-items tfoot td { font-size:10.5px; font-weight:bold; padding:3px 5px; border:2px solid #000; }
+    .inv-preview-inner .tc { text-align:center; }
+    .inv-preview-inner .tr { text-align:right; }
+    .inv-preview-inner .bold { font-weight:bold; }
+    .inv-preview-inner .ital { font-style:italic; }
+    .inv-preview-inner .inv-words { display:flex; justify-content:space-between; align-items:flex-start; padding:3px 8px; border-bottom:1px solid #000; }
+    .inv-preview-inner .inv-words .wlbl { font-size:10px; color:#333; margin-bottom:1px; }
+    .inv-preview-inner .inv-words .wval { font-weight:bold; font-size:10.5px; }
+    .inv-preview-inner .inv-words .eoe  { font-size:10px; padding-top:1px; }
+    .inv-preview-inner .inv-hsn { width:100%; border-collapse:collapse; border-bottom:1px solid #000; }
+    .inv-preview-inner .inv-hsn thead th { font-weight:bold; font-size:10px; padding:2.5px 5px; border:1px solid #888; text-align:center; background:#fff; }
+    .inv-preview-inner .inv-hsn tbody td { font-size:10px; padding:2.5px 5px; border:1px solid #bbb; text-align:right; }
+    .inv-preview-inner .inv-hsn tfoot td { font-size:10px; font-weight:bold; padding:2.5px 5px; border:1px solid #888; text-align:right; background:#fff; }
+    .inv-preview-inner .inv-txw { padding:3px 8px; border-bottom:1px solid #000; font-weight:bold; font-size:10.5px; }
+    .inv-preview-inner .inv-pan { padding:3px 8px; border-bottom:1px solid #ccc; font-size:10.5px; }
+    .inv-preview-inner .inv-btm  { display:flex; border-bottom:1px solid #000; min-height:60px; }
+    .inv-preview-inner .inv-decl { flex:1; padding:5px 8px; border-right:1px solid #ccc; }
+    .inv-preview-inner .inv-decl .dtitle { font-weight:bold; margin-bottom:3px; font-size:10.5px; }
+    .inv-preview-inner .inv-decl .dtxt   { font-size:9.5px; color:#444; line-height:1.6; }
+    .inv-preview-inner .inv-bank { width:280px; padding:5px 8px; }
+    .inv-preview-inner .inv-bank .bl { font-weight:bold; margin-bottom:4px; font-size:10.5px; }
+    .inv-preview-inner .inv-bank .br { display:flex; margin-bottom:2px; font-size:10.5px; }
+    .inv-preview-inner .inv-bank .bk { min-width:110px; }
+    .inv-preview-inner .inv-sig   { display:flex; min-height:50px; border-bottom:1px solid #000; }
+    .inv-preview-inner .inv-sig-l { flex:1; padding:6px 8px; border-right:1px solid #ccc; font-size:10.5px; }
+    .inv-preview-inner .inv-sig-r { width:280px; padding:6px 8px; text-align:center; }
+    .inv-preview-inner .inv-sig-r .sf { font-weight:bold; margin-bottom:18px; font-size:10.5px; }
+    .inv-preview-inner .inv-sig-r .sa { border-top:1px solid #000; padding-top:3px; font-size:10.5px; }
+    .inv-preview-inner .inv-foot { text-align:center; padding:3px; font-size:10.5px; }
+</style>
+
+<form asp-action="Create" method="post" id="saleForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" id="articlesJson" name="articlesJson" />
+    <input type="hidden" id="hf_gstPct" name="GSTPercent" value="3" />
+    <input type="hidden" id="hf_sgstPct" name="SGSTPercent" value="1.5" />
+    <input type="hidden" id="hf_cgstPct" name="CGSTPercent" value="1.5" />
+    <input type="hidden" id="hf_taxMode" name="TaxMode" value="GST_SGST" />
+    <input type="hidden" id="hf_igstPct" name="IGSTPercent" value="3" />
+    <input type="hidden" id="hf_igstAmt" name="IGSTAmount" value="0" />
+    <input type="hidden" id="hf_grandTotal" name="grandTotalHidden" value="0" />
+    <input type="hidden" id="hf_subTotal" name="SubTotal" value="0" />
+    <input type="hidden" id="hf_gstAmount" name="GSTAmount" value="0" />
+    <input type="hidden" id="hf_sgstAmount" name="SGSTAmount" value="0" />
+    <input type="hidden" id="hf_cgstAmount" name="CGSTAmount" value="0" />
+    <!-- Branch Selection -->
+    <input type="hidden" id="billingBranch" name="billingBranch" value="A" />
+
+    <div class="purchase-header">
+        <div>
+            <h2 class="purchase-title"><i class="fas fa-shopping-bag me-2" style="color:#2ecc71"></i>New Sale Entry</h2>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">
+                Sale ID: <strong style="color:#2ecc71" id="saleNextIdDisplay">@ViewBag.NextId</strong>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <!-- Branch Selector -->
+            <div>
+                <label style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px;">
+                    <i class="fas fa-building me-1"></i>Branch
+                </label>
+                <select id="saleBranchSelector" class="form-select" style="width:200px;font-weight:600;"
+                        onchange="onSaleBranchChange(this.value)">
+                    <option value="A" selected>Branch A - Main</option>
+                    <option value="B">Branch B - Sohna Road</option>
+                </select>
+            </div>
+            <div class="purchase-date-wrap">
+                <label><i class="far fa-calendar-alt me-1"></i>Sale Date</label>
+                <input asp-for="Date" type="date" class="form-control" />
+            </div>
+        </div>
+    </div>
+
+
+    <div class="inv-preview-note">
+        <i class="fas fa-file-invoice"></i>
+        All fields used to generate the <strong>Tax Invoice</strong>. Fill State for correct GST/IGST output.
+        &nbsp;|&nbsp;<i class="fas fa-edit ms-1"></i> <strong>Sub Total &amp; Total cells are editable</strong> — editing them auto-back-calculates Purity.
+    </div>
+
+    <div class="section-card">
+        <div class="section-card-header" style="border-left-color:#2ecc71">
+            <i class="fas fa-user"></i> Customer / Consignee Details
+        </div>
+        <div class="section-card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Customer Name <span class="req">*</span></label>
+                    <input asp-for="CustomerName" class="form-control" placeholder="Full name" required autocomplete="off" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Mobile <span class="req">*</span></label>
+                    <input asp-for="Mobile" class="form-control" placeholder="Mobile number" required inputmode="numeric" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Alternate Mobile</label>
+                    <input asp-for="AlternateMobile" class="form-control" placeholder="Alt. number" inputmode="numeric" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Address <span class="req">*</span></label>
+                    <input asp-for="Address" class="form-control" placeholder="Full address for invoice" required autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">City</label>
+                    <input asp-for="City" class="form-control" placeholder="e.g. New Delhi" autocomplete="off" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Pin Code</label>
+                    <input asp-for="PinCode" class="form-control" placeholder="110001" maxlength="6" inputmode="numeric" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">State Name <span class="req">*</span></label>
+                    <input asp-for="State" class="form-control" placeholder="e.g. Delhi" required autocomplete="off" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">State Code</label>
+                    <input asp-for="StateCode" class="form-control" placeholder="07" maxlength="3" inputmode="numeric" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Email</label>
+                    <input asp-for="Email" type="email" class="form-control" placeholder="Email for receipt" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Customer PAN</label>
+                    <input asp-for="PAN" class="form-control" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Customer GSTIN</label>
+                    <input asp-for="GSTIN" class="form-control" placeholder="15-digit GSTIN (optional)" maxlength="15" style="text-transform:uppercase" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Payment Mode</label>
+                    <select asp-for="PaymentMode" class="form-select">
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Remarks</label>
+                    <input asp-for="Remarks" class="form-control" placeholder="Notes" autocomplete="off" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-card-header" style="border-left-color:#2ecc71">
+            <i class="fas fa-gem"></i> Sale Articles / Items
+            <span class="ms-auto" style="font-size:11px;font-weight:500;color:var(--text-muted);text-transform:none;letter-spacing:0">Each row = one article on invoice</span>
+        </div>
+        <div class="section-card-body pb-2">
+            <div class="base-rate-bar" id="baseRateBar">
+                <div class="base-rate-label">
+                    <span><i class="fas fa-coins" style="color:var(--gold)"></i> Today's 24K Gold Rate</span>
+                    <small>Fills purity automatically when you enter item rate</small>
+                </div>
+                <div class="base-rate-input-wrap">
+                    <span class="br-prefix">₹</span>
+                    <input type="number" id="base24kRate" step="any" min="0"
+                           placeholder="e.g. 9500"
+                           oninput="onBase24kRateChange()"
+                           title="Rate per gram for pure 24K gold today" />
+                    <span class="br-suffix">/ gram &nbsp;(24K pure)</span>
+                </div>
+                <div class="base-rate-formula">
+                    <strong>Formula:</strong> Purity % = (Item Rate ÷ 24K Rate) × 100<br>
+                    <strong>1 Karat</strong> = 4.1667% &nbsp;|&nbsp; e.g. 22K → 91.67% &nbsp;|&nbsp; 18K → 75%
+                </div>
+            </div>
+
+            <div class="articles-table-wrap">
+                <table class="articles-table" id="articlesTable">
+                    <colgroup>
+                        <col class="col-num">
+                        <col class="col-desc">
+                        <col class="col-hsn">
+                        <col class="col-unit">
+                        <col class="col-purity">
+                        <col class="col-qty">
+                        <col class="col-rate">
+                        <col class="col-sub">
+                        <col class="col-gst">
+                        <col class="col-total">
+                        <col class="col-del">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th class="left">Description of Goods</th>
+                            <th>HSN/SAC</th>
+                            <th>Unit</th>
+                            <th>
+                                Purity
+                                <span style="display:block;font-size:9px;font-weight:500;color:#b8860b;text-transform:none;letter-spacing:0">karat / %</span>
+                            </th>
+                            <th>Qty</th>
+                            <th>Rate (₹)</th>
+                            <th>
+                                Sub Total
+                                <span style="display:block;font-size:9px;font-weight:500;color:#888;text-transform:none;letter-spacing:0">editable ✏</span>
+                            </th>
+                            <th id="gstColHdr">GST/SGST</th>
+                            <th>
+                                Total (₹)
+                                <span style="display:block;font-size:9px;font-weight:500;color:#888;text-transform:none;letter-spacing:0">editable ✏</span>
+                            </th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="articlesBody"></tbody>
+                    <tfoot id="articlesFooter" style="display:none">
+                        <tr>
+                            <td colspan="7" style="text-align:right;padding-right:12px;font-size:10px;color:var(--text-mid);text-transform:uppercase;letter-spacing:.5px">Column Totals →</td>
+                            <td><span class="tfoot-val" id="foot_sub">₹0.00</span></td>
+                            <td><span class="tfoot-val red" id="foot_gst">₹0.00</span></td>
+                            <td><span class="tfoot-val" id="foot_total">₹0.00</span></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div class="purity-legend">
+                <span style="font-size:10px;color:#888;align-self:center;margin-right:2px">Purity reference:</span>
+                <span class="purity-chip">24K = 99.9%</span>
+                <span class="purity-chip">22K = 91.67%</span>
+                <span class="purity-chip">20K = 83.33%</span>
+                <span class="purity-chip">18K = 75%</span>
+                <span class="purity-chip">14K = 58.33%</span>
+                <span class="purity-chip">9K = 37.5%</span>
+            </div>
+
+            <button type="button" class="btn-add-article" onclick="addRow()">
+                <i class="fas fa-plus-circle"></i> Add Article Row
+            </button>
+        </div>
+    </div>
+
+    <div class="gst-section">
+        <div class="gst-section-title">
+            <i class="fas fa-percentage"></i> Tax Breakdown
+            <span style="font-size:11px;font-weight:500;color:#666;text-transform:none;letter-spacing:0">
+                Select GST+SGST (within state) or IGST (interstate / export)
+            </span>
+        </div>
+
+        <div class="tax-mode-toggle" style="max-width:400px;margin-bottom:18px">
+            <button type="button" class="tax-mode-btn active-gst" id="btnGstMode" onclick="setTaxMode('GST_SGST')">
+                <i class="fas fa-map-marker-alt me-1"></i> GST + SGST
+                <small style="display:block;font-size:10px;font-weight:500;opacity:.8">Within State (CGST + SGST)</small>
+            </button>
+            <button type="button" class="tax-mode-btn" id="btnIgstMode" onclick="setTaxMode('IGST')">
+                <i class="fas fa-exchange-alt me-1"></i> IGST
+                <small style="display:block;font-size:10px;font-weight:500;opacity:.8">Interstate / Export</small>
+            </button>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4" id="cgstGroup">
+                <label class="form-label" style="font-size:12px">CGST % <span class="gst-badge cgst ms-1">Central GST</span></label>
+                <div class="gst-input-group">
+                    <select id="cgstPreset" onchange="onCGSTPreset(this.value)">
+                        <option value="0">0% — Exempt</option>
+                        <option value="0.75">0.75% — Jewellery</option>
+                        <option value="1.5" selected>1.5%</option>
+                        <option value="2.5">2.5%</option>
+                        <option value="6">6%</option>
+                        <option value="9">9%</option>
+                        <option value="14">14%</option>
+                        <option value="custom">Custom...</option>
+                    </select>
+                    <input type="number" id="cgstVal" step="0.01" min="0" max="100" value="1.5" oninput="onCGSTManual(this.value)" />
+                    <span class="pct-lbl">%</span>
+                </div>
+                <div style="font-size:10px;color:#888;margin-top:3px">CGST column on within-state invoice</div>
+            </div>
+
+            <div class="col-md-4" id="sgstGroup">
+                <label class="form-label" style="font-size:12px">SGST % <span class="gst-badge sgst ms-1">State GST</span></label>
+                <div class="gst-input-group">
+                    <select id="sgstPreset" onchange="onSGSTPreset(this.value)">
+                        <option value="0">0%</option>
+                        <option value="0.75">0.75% — Jewellery</option>
+                        <option value="1.5" selected>1.5%</option>
+                        <option value="2.5">2.5%</option>
+                        <option value="6">6%</option>
+                        <option value="9">9%</option>
+                        <option value="14">14%</option>
+                        <option value="custom">Custom...</option>
+                    </select>
+                    <input type="number" id="sgstVal" step="0.01" min="0" max="100" value="1.5" oninput="onSGSTManual(this.value)" />
+                    <span class="pct-lbl">%</span>
+                </div>
+                <div style="font-size:10px;color:#888;margin-top:3px">SGST column on invoice</div>
+            </div>
+
+            <div class="col-md-4 gst-group-disabled" id="igstGroup">
+                <label class="form-label" style="font-size:12px">IGST % <span class="gst-badge igst ms-1">Interstate</span></label>
+                <div class="gst-input-group">
+                    <select id="igstPreset" onchange="onIGSTPreset(this.value)">
+                        <option value="0">0% — Exempt</option>
+                        <option value="1.5">1.5%</option>
+                        <option value="3" selected>3% — Jewellery</option>
+                        <option value="5">5%</option>
+                        <option value="12">12%</option>
+                        <option value="18">18%</option>
+                        <option value="28">28%</option>
+                        <option value="custom">Custom...</option>
+                    </select>
+                    <input type="number" id="igstVal" step="0.01" min="0" max="100" value="3" oninput="onIGSTManual(this.value)" />
+                    <span class="pct-lbl">%</span>
+                </div>
+                <div style="font-size:10px;color:#888;margin-top:3px">IGST column on interstate invoice</div>
+            </div>
+        </div>
+
+        <div class="tax-preview">
+            <div class="tax-preview-item">
+                <div class="tax-preview-lbl">Sub Total</div>
+                <div class="tax-preview-val" id="prev_sub">₹0.00</div>
+            </div>
+            <div class="tax-preview-item" id="prev_cgst_card">
+                <div class="tax-preview-lbl">CGST (<span id="lbl_cgst">1.5</span>%)</div>
+                <div class="tax-preview-val" style="color:#27ae60" id="prev_cgst">₹0.00</div>
+            </div>
+            <div class="tax-preview-item" id="prev_sgst_card">
+                <div class="tax-preview-lbl">SGST (<span id="lbl_sgst">1.5</span>%)</div>
+                <div class="tax-preview-val" style="color:#e67e22" id="prev_sgst">₹0.00</div>
+            </div>
+            <div class="tax-preview-item igst-card" id="prev_igst_card" style="display:none">
+                <div class="tax-preview-lbl">IGST (<span id="lbl_igst">3</span>%)</div>
+                <div class="tax-preview-val" style="color:#2980b9" id="prev_igst">₹0.00</div>
+            </div>
+            <div class="tax-preview-item" style="border-color:var(--gold-border);background:var(--gold-pale)">
+                <div class="tax-preview-lbl" style="color:var(--gold)">Grand Total</div>
+                <div class="tax-preview-val" style="color:var(--gold)" id="prev_grand">₹0.00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grand-total-bar">
+        <div>
+            <div class="grand-total-label">Grand Total (Sub Total + Tax)</div>
+            <div class="grand-total-value" id="grandTotalDisplay">₹0.00</div>
+        </div>
+        <div class="article-count-badge" id="articleCountBadge">0 Article(s)</div>
+        <button type="button" class="btn-preview-invoice" id="btnPreviewInvoice" onclick="togglePreview()">
+            <i class="fas fa-file-invoice"></i>
+            <span id="previewBtnText">Preview Invoice</span>
+        </button>
+    </div>
+
+    <!-- ═══════════ LIVE INVOICE PREVIEW PANEL ═══════════ -->
+    <div class="inv-preview-panel" id="invoicePreviewPanel">
+        <div class="inv-preview-label">
+            <i class="fas fa-eye"></i> Live Invoice Preview
+            <span class="live-dot"></span>
+            <span style="font-weight:500;text-transform:none;letter-spacing:0;color:#999">Updates as you type</span>
+        </div>
+        <div class="inv-preview-inner" id="invoicePreviewContent">
+            <!-- Filled by JS -->
+        </div>
+    </div>
+
+    <div class="section-card">
+        <div class="section-card-body">
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="/Sale/List" class="btn btn-outline-gold btn-lg">Cancel</a>
+                <button type="submit" class="btn btn-gold btn-lg" onclick="prepareSubmit()">
+                    <i class="fas fa-save me-2"></i>Save Sale &amp; Generate Invoice
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        // ═══════════════════════════════════════════════════════════════════
+        // BRANCH SELECTION
+        // ═══════════════════════════════════════════════════════════════════
+        var _saleNextIdA = '@ViewBag.NextIdA';
+        var _saleNextIdB = '@ViewBag.NextIdB';
+
+        function onSaleBranchChange(branch) {
+            document.getElementById('billingBranch').value = branch;
+            document.getElementById('saleNextIdDisplay').textContent = (branch === 'B') ? _saleNextIdB : _saleNextIdA;
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // CONSTANTS
+        // ═══════════════════════════════════════════════════════════════════
+        const WEIGHT_UNITS = ['Grams','Tola','Kg','Pieces'];
+
+
+        const PURITY_PRESETS = [
+            { label:'24K',    value: 99.9            },
+            { label:'22K',    value: 22/24 * 100     },  // 91.66666...
+            { label:'20K',    value: 20/24 * 100     },  // 83.33333...
+            { label:'18K',    value: 75              },
+            { label:'14K',    value: 14/24 * 100     },  // 58.33333...
+            { label:'9K',     value: 37.5            },
+            { label:'Custom', value: null            },
+        ];
+        const DEFAULT_PURITY = 22/24 * 100; // 22K default
+
+        // ═══════════════════════════════════════════════════════════════════
+        // STATE
+        // ═══════════════════════════════════════════════════════════════════
+        let articles = [], rowId = 0;
+        let taxMode = 'GST_SGST'; // 'GST_SGST' or 'IGST'
+
+        // ═══════════════════════════════════════════════════════════════════
+        // FORMATTING
+        // ═══════════════════════════════════════════════════════════════════
+        function fmt(v) {
+            return (parseFloat(v) || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function fmtAmt(v) {
+            const n = parseFloat(v) || 0;
+            if (n === 0) return '0.00';
+            let s = n.toPrecision(15);
+            s = String(parseFloat(s));
+            if (!s.includes('.')) return s + '.00';
+            const parts = s.split('.');
+            let dec = parts[1];
+            if (dec.length > 6) dec = dec.substring(0, 6);
+            dec = dec.replace(/0+$/, '');
+            if (dec.length < 2) dec = dec.padEnd(2, '0');
+            return parts[0] + '.' + dec;
+        }
+
+        function fmtPurity(v) {
+            const n = parseFloat(v) || 0;
+            if (n === 0) return '0';
+            let s = n.toPrecision(15);
+            s = String(parseFloat(s));
+            if (!s.includes('.')) return s;
+            const parts = s.split('.');
+            let dec = parts[1];
+            if (dec.length > 6) dec = dec.substring(0, 6);
+            dec = dec.replace(/0+$/, '');
+            return dec ? parts[0] + '.' + dec : parts[0];
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // GST RATE HELPERS
+        // ═══════════════════════════════════════════════════════════════════
+        function getCGSTPct() { return parseFloat(document.getElementById('cgstVal').value) || 0; }
+        function getSGSTPct() { return parseFloat(document.getElementById('sgstVal').value) || 0; }
+        function getIGSTPct() { return parseFloat(document.getElementById('igstVal').value) || 0; }
+        function getCurrentGstPct() {
+            return taxMode === 'IGST' ? getIGSTPct() : getCGSTPct() + getSGSTPct();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // TAX MODE TOGGLE
+        // ═══════════════════════════════════════════════════════════════════
+        function setTaxMode(mode) {
+            taxMode = mode;
+            const isIGST = (mode === 'IGST');
+            document.getElementById('btnGstMode').className  = 'tax-mode-btn' + (isIGST ? '' : ' active-gst');
+            document.getElementById('btnIgstMode').className = 'tax-mode-btn' + (isIGST ? ' active-igst' : '');
+            document.getElementById('cgstGroup').classList.toggle('gst-group-disabled', isIGST);
+            document.getElementById('sgstGroup').classList.toggle('gst-group-disabled', isIGST);
+            document.getElementById('igstGroup').classList.toggle('gst-group-disabled', !isIGST);
+            document.getElementById('gstColHdr').textContent = isIGST ? 'IGST' : 'CGST+SGST';
+            document.getElementById('prev_cgst_card').style.display = isIGST ? 'none' : '';
+            document.getElementById('prev_sgst_card').style.display = isIGST ? 'none' : '';
+            document.getElementById('prev_igst_card').style.display = isIGST ? '' : 'none';
+            document.getElementById('hf_taxMode').value = mode;
+            recalcAllRows();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // PURITY PRESETS HELPER
+        // ═══════════════════════════════════════════════════════════════════
+        function buildPurityOptions(currentPurity) {
+            return PURITY_PRESETS.map(p => {
+                if (p.value === null) return `<option value="custom">Custom…</option>`;
+                const sel = (Math.abs(p.value - currentPurity) < 0.0001) ? 'selected' : '';
+                return `<option value="${p.value}" ${sel}>${p.label} (${fmtPurity(p.value)}%)</option>`;
+            }).join('');
+        }
+
+        function syncPuritySel(a) {
+            const sel = document.querySelector(`.purity-sel-${a.id}`);
+            if (!sel) return;
+            let found = false;
+            for (let o of sel.options) {
+                if (o.value !== 'custom' && Math.abs(parseFloat(o.value) - a.purity) < 0.0001) {
+                    sel.value = o.value; found = true; break;
+                }
+            }
+            if (!found) sel.value = 'custom';
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // CORE CALCULATION (Forward & Backward)
+        // ═══════════════════════════════════════════════════════════════════
+        function calcRowForward(a) {
+            const qty    = parseFloat(a.qty)  || 0;
+            const rate   = parseFloat(a.rate) || 0;
+            const purity = parseFloat(a.purity) || 0;
+            const gstPct = getCurrentGstPct();
+
+            a.subTotal = qty * rate * (purity / 100);
+            a.gstAmt   = a.subTotal * (gstPct / 100);
+            a.total    = a.subTotal + a.gstAmt;
+        }
+
+        // Back-calculate from Sub Total
+        function calcRowFromSub(a) {
+            const qty    = parseFloat(a.qty)  || 0;
+            const rate   = parseFloat(a.rate) || 0;
+            const gstPct = getCurrentGstPct();
+
+            if (qty > 0 && rate > 0) {
+                a.purity = (a.subTotal / (qty * rate)) * 100;
+            }
+            a.gstAmt = a.subTotal * (gstPct / 100);
+            a.total  = a.subTotal + a.gstAmt;
+        }
+
+        // Back-calculate from Grand Total
+        function calcRowFromTotal(a) {
+            const qty    = parseFloat(a.qty)  || 0;
+            const rate   = parseFloat(a.rate) || 0;
+            const gstPct = getCurrentGstPct();
+
+            if (gstPct > 0) {
+                a.subTotal = a.total / (1 + gstPct / 100);
+            } else {
+                a.subTotal = a.total;
+            }
+            a.gstAmt = a.subTotal * (gstPct / 100);
+
+            if (qty > 0 && rate > 0) {
+                a.purity = (a.subTotal / (qty * rate)) * 100;
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // RENDER ROW CELLS (update DOM from article state)
+        // ═══════════════════════════════════════════════════════════════════
+        function updateRowCells(a, skipFocus) {
+            const isIGST   = (taxMode === 'IGST');
+            const gstColor = isIGST ? '#2980b9' : '#e74c3c';
+
+            const purInp = document.querySelector(`.purity-inp-${a.id}`);
+            if (purInp && (skipFocus || document.activeElement !== purInp)) {
+                purInp.value = fmtPurity(a.purity);
+                syncPuritySel(a);
+            }
+
+            const subInp = document.querySelector(`.sub-inp-${a.id}`);
+            if (subInp && (skipFocus || document.activeElement !== subInp)) {
+                subInp.value = fmtAmt(a.subTotal);
+            }
+
+            const gstEl = document.querySelector(`.gst-${a.id}`);
+            if (gstEl) { gstEl.textContent = '₹' + fmt(a.gstAmt); gstEl.style.color = gstColor; }
+
+            const totInp = document.querySelector(`.tot-inp-${a.id}`);
+            if (totInp && (skipFocus || document.activeElement !== totInp)) {
+                totInp.value = fmtAmt(a.total);
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // ADD / REMOVE ROWS
+        // ═══════════════════════════════════════════════════════════════════
+        function addRow() {
+            const id = ++rowId;
+            const a = {
+                id, desc: '', hsn: '71081300', unit: 'Grams',
+                purity: DEFAULT_PURITY, qty: '', rate: '',
+                subTotal: 0, gstAmt: 0, total: 0
+            };
+            articles.push(a);
+            appendRow(a);
+            updateRemoveButtons();
+            updateSummary();
+            setTimeout(() => { document.querySelector(`tr[data-id="${id}"] .desc-input`)?.focus(); }, 30);
+        }
+
+        function appendRow(a) {
+            const tbody  = document.getElementById('articlesBody');
+            const idx    = articles.indexOf(a);
+            const uOpts  = WEIGHT_UNITS.map(u => `<option value="${u}" ${a.unit===u?'selected':''}>${u}</option>`).join('');
+            const pOpts  = buildPurityOptions(a.purity);
+            const isIGST = (taxMode === 'IGST');
+            const gstColor = isIGST ? '#2980b9' : '#e74c3c';
+
+            const tr = document.createElement('tr');
+            tr.setAttribute('data-id', a.id);
+            tr.innerHTML = `
+                <td class="row-num num-${a.id}">${idx+1}</td>
+
+                <td>
+                    <input type="text" class="form-control desc-input" value="${escH(a.desc)}"
+                        placeholder="e.g. Gold Ring 22K" oninput="onDesc(${a.id},this.value)" autocomplete="off"/>
+                </td>
+
+                <td>
+                    <input type="text" class="form-control" value="${escH(a.hsn)}"
+                        placeholder="71081300" oninput="onHSN(${a.id},this.value)" autocomplete="off"/>
+                </td>
+
+                <td>
+                    <select class="form-select" onchange="onUnit(${a.id},this.value)">${uOpts}</select>
+                </td>
+
+                <td>
+                    <div class="purity-cell-wrap">
+                        <select class="purity-sel purity-sel-${a.id}" onchange="onPurityPreset(${a.id},this.value)"
+                            title="Select karat">${pOpts}</select>
+                        <input type="number" step="any" min="0" max="100"
+                            class="purity-inp purity-inp-${a.id} form-control"
+                            value="${fmtPurity(a.purity)}"
+                            oninput="onPurityManual(${a.id},this.value)"
+                            title="Purity %" />
+                        <span class="purity-pct">%</span>
+                    </div>
+                </td>
+
+                <td>
+                    <input type="number" step="any" min="0" class="form-control"
+                        value="${a.qty}" placeholder="0.000"
+                        oninput="onQty(${a.id},this.value)" inputmode="decimal"/>
+                </td>
+
+                <td>
+                    <input type="number" step="any" min="0" class="form-control"
+                        value="${a.rate}" placeholder="0.00"
+                        oninput="onRate(${a.id},this.value)" inputmode="decimal"/>
+                </td>
+
+                <td>
+                    <input type="number" step="any" class="amt-input sub-amt sub-inp-${a.id}"
+                        value="${fmtAmt(a.subTotal)}"
+                        oninput="onSubManual(${a.id},this.value)"
+                        title="Sub Total = Qty × Rate × Purity. You can override this."
+                        inputmode="decimal"/>
+                </td>
+
+                <td>
+                    <span class="gst-span gst-${a.id}" style="color:${gstColor}">₹${fmt(a.gstAmt)}</span>
+                </td>
+
+                <td>
+                    <input type="number" step="any" class="amt-input tot-amt tot-inp-${a.id}"
+                        value="${fmtAmt(a.total)}"
+                        oninput="onTotManual(${a.id},this.value)"
+                        title="Total = Sub Total + GST. You can override this."
+                        inputmode="decimal"/>
+                </td>
+
+                <td>
+                    <button type="button" class="btn-remove-row" onclick="removeRow(${a.id})" title="Remove row">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function removeRow(id) {
+            if (articles.length <= 1) return;
+            articles = articles.filter(a => a.id !== id);
+            document.querySelector(`tr[data-id="${id}"]`)?.remove();
+            articles.forEach((a, idx) => {
+                const el = document.querySelector(`.num-${a.id}`);
+                if (el) el.textContent = idx + 1;
+            });
+            updateRemoveButtons();
+            updateSummary();
+        }
+
+        function updateRemoveButtons() {
+            document.querySelectorAll('.btn-remove-row').forEach(b => { b.disabled = articles.length <= 1; });
+        }
+
+        function getA(id) { return articles.find(a => a.id === id); }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // ROW FIELD HANDLERS
+        // ═══════════════════════════════════════════════════════════════════
+        function onDesc(id, v)  { const a = getA(id); if (a) a.desc = v; }
+        function onHSN(id, v)   { const a = getA(id); if (a) a.hsn  = v; }
+        function onUnit(id, v)  { const a = getA(id); if (a) a.unit = v; }
+
+        function onQty(id, v) {
+            const a = getA(id); if (!a) return;
+            a.qty = v;
+            calcRowForward(a);
+            updateRowCells(a, false);
+            updateSummary();
+        }
+
+        function onRate(id, v) {
+            const a = getA(id); if (!a) return;
+            a.rate = v;
+            autoPurityFromRate(a, true);
+            calcRowForward(a);
+            updateRowCells(a, false);
+            updateSummary();
+        }
+
+        function autoPurityFromRate(a, flashAnim) {
+            const base = parseFloat(document.getElementById('base24kRate').value) || 0;
+            const rate = parseFloat(a.rate) || 0;
+            if (base > 0 && rate > 0) {
+                a.purity = (rate / base) * 100;
+                const purInp = document.querySelector(`.purity-inp-${a.id}`);
+                if (purInp) {
+                    purInp.value = fmtPurity(a.purity);
+                    if (flashAnim) {
+                        purInp.classList.remove('purity-auto-flash');
+                        void purInp.offsetWidth;
+                        purInp.classList.add('purity-auto-flash');
+                    }
+                }
+                syncPuritySel(a);
+                return true;
+            }
+            return false;
+        }
+
+        function onBase24kRateChange() {
+            articles.forEach(a => {
+                if (parseFloat(a.rate) > 0) {
+                    autoPurityFromRate(a, true);
+                    calcRowForward(a);
+                    updateRowCells(a, false);
+                }
+            });
+            updateSummary();
+            const bar  = document.getElementById('baseRateBar');
+            const base = parseFloat(document.getElementById('base24kRate').value) || 0;
+            bar.style.borderColor = base > 0 ? 'var(--gold)'      : 'var(--gold-border)';
+            bar.style.boxShadow   = base > 0 ? '0 0 0 2px rgba(212,175,55,.18)' : 'none';
+        }
+
+        function onPurityPreset(id, v) {
+            const a = getA(id); if (!a) return;
+            if (v === 'custom') return;
+            a.purity = parseFloat(v) || 0;
+            const purInp = document.querySelector(`.purity-inp-${a.id}`);
+            if (purInp) purInp.value = fmtPurity(a.purity);
+            calcRowForward(a);
+            updateRowCells(a, true);
+            updateSummary();
+        }
+
+        function onPurityManual(id, v) {
+            const a = getA(id); if (!a) return;
+            a.purity = parseFloat(v) || 0;
+            syncPuritySel(a);
+            calcRowForward(a);
+            const subInp = document.querySelector(`.sub-inp-${a.id}`);
+            const totInp = document.querySelector(`.tot-inp-${a.id}`);
+            const gstEl  = document.querySelector(`.gst-${a.id}`);
+            const isIGST = (taxMode === 'IGST');
+            if (subInp) subInp.value = fmtAmt(a.subTotal);
+            if (gstEl)  { gstEl.textContent = '₹' + fmt(a.gstAmt); gstEl.style.color = isIGST ? '#2980b9' : '#e74c3c'; }
+            if (totInp) totInp.value = fmtAmt(a.total);
+            updateSummary();
+        }
+
+        // Triggered when Sub Total is edited manually
+        function onSubManual(id, v) {
+            const a = getA(id); if (!a) return;
+            a.subTotal = parseFloat(v) || 0;
+            calcRowFromSub(a);
+
+            const purInp = document.querySelector(`.purity-inp-${a.id}`);
+            const gstEl  = document.querySelector(`.gst-${a.id}`);
+            const totInp = document.querySelector(`.tot-inp-${a.id}`);
+            const isIGST = (taxMode === 'IGST');
+
+            if (purInp) { purInp.value = fmtPurity(a.purity); syncPuritySel(a); }
+            if (gstEl)  { gstEl.textContent = '₹' + fmt(a.gstAmt); gstEl.style.color = isIGST ? '#2980b9' : '#e74c3c'; }
+            if (totInp) totInp.value = fmtAmt(a.total);
+
+            updateSummary();
+        }
+
+        // Triggered when Total is edited manually
+        function onTotManual(id, v) {
+            const a = getA(id); if (!a) return;
+            a.total = parseFloat(v) || 0;
+            calcRowFromTotal(a);
+
+            const purInp = document.querySelector(`.purity-inp-${a.id}`);
+            const subInp = document.querySelector(`.sub-inp-${a.id}`);
+            const gstEl  = document.querySelector(`.gst-${a.id}`);
+            const isIGST = (taxMode === 'IGST');
+
+            if (purInp) { purInp.value = fmtPurity(a.purity); syncPuritySel(a); }
+            if (subInp) subInp.value = fmtAmt(a.subTotal);
+            if (gstEl)  { gstEl.textContent = '₹' + fmt(a.gstAmt); gstEl.style.color = isIGST ? '#2980b9' : '#e74c3c'; }
+
+            updateSummary();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // RECALC ALL (called on tax rate / mode change)
+        // ═══════════════════════════════════════════════════════════════════
+        function recalcAllRows() {
+            articles.forEach(a => {
+                calcRowForward(a);
+                updateRowCells(a, false);
+            });
+            updateSummary();
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // SUMMARY TOTALS
+        // ═══════════════════════════════════════════════════════════════════
+        function updateSummary() {
+            const isIGST  = (taxMode === 'IGST');
+            const cgstPct = getCGSTPct();
+            const sgstPct = getSGSTPct();
+            const igstPct = getIGSTPct();
+
+            const totalSub = articles.reduce((s, a) => s + a.subTotal, 0);
+            const totalTax = articles.reduce((s, a) => s + a.gstAmt,   0);
+            const grand    = totalSub + totalTax;
+
+            const cgstAmt = isIGST ? 0 : totalSub * cgstPct / 100;
+            const sgstAmt = isIGST ? 0 : totalSub * sgstPct / 100;
+            const igstAmt = isIGST ? totalSub * igstPct / 100 : 0;
+
+            const footer = document.getElementById('articlesFooter');
+            footer.style.display = articles.length > 1 ? '' : 'none';
+            document.getElementById('foot_sub').textContent   = '₹' + fmt(totalSub);
+            document.getElementById('foot_gst').textContent   = '₹' + fmt(totalTax);
+            document.getElementById('foot_total').textContent = '₹' + fmt(grand);
+
+            document.getElementById('lbl_cgst').textContent = cgstPct;
+            document.getElementById('lbl_sgst').textContent = sgstPct;
+            document.getElementById('lbl_igst').textContent = igstPct;
+
+            document.getElementById('prev_sub').textContent   = '₹' + fmt(totalSub);
+            document.getElementById('prev_cgst').textContent  = '₹' + fmt(cgstAmt);
+            document.getElementById('prev_sgst').textContent  = '₹' + fmt(sgstAmt);
+            document.getElementById('prev_igst').textContent  = '₹' + fmt(igstAmt);
+            document.getElementById('prev_grand').textContent = '₹' + fmt(grand);
+
+            document.getElementById('grandTotalDisplay').textContent = '₹' + fmt(grand);
+            document.getElementById('articleCountBadge').textContent = articles.length + ' Article(s)';
+
+            document.getElementById('hf_grandTotal').value = grand;
+            document.getElementById('hf_subTotal').value   = totalSub;
+            document.getElementById('hf_gstAmount').value  = isIGST ? igstAmt : (cgstAmt + sgstAmt);
+            document.getElementById('hf_sgstAmount').value = sgstAmt;
+            document.getElementById('hf_cgstAmount').value = cgstAmt;
+            document.getElementById('hf_igstAmt').value    = igstAmt;
+            document.getElementById('hf_gstPct').value     = isIGST ? igstPct : (cgstPct + sgstPct);
+            document.getElementById('hf_sgstPct').value    = sgstPct;
+            document.getElementById('hf_cgstPct').value    = cgstPct;
+            document.getElementById('hf_igstPct').value    = igstPct;
+            document.getElementById('hf_taxMode').value    = taxMode;
+
+            // Update live invoice preview if open
+            if (document.getElementById('invoicePreviewPanel').classList.contains('open')) {
+                updateInvoicePreview();
+            }
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // GST PRESET HANDLERS
+        // ═══════════════════════════════════════════════════════════════════
+        function onCGSTPreset(v) { if(v==='custom') return; document.getElementById('cgstVal').value = v; recalcAllRows(); }
+        function onCGSTManual(v) { syncGSTSel('cgstPreset', v); recalcAllRows(); }
+        function onSGSTPreset(v) { if(v==='custom') return; document.getElementById('sgstVal').value = v; recalcAllRows(); }
+        function onSGSTManual(v) { syncGSTSel('sgstPreset', v); recalcAllRows(); }
+        function onIGSTPreset(v) { if(v==='custom') return; document.getElementById('igstVal').value = v; recalcAllRows(); }
+        function onIGSTManual(v) { syncGSTSel('igstPreset', v); recalcAllRows(); }
+        function syncGSTSel(id, val) {
+            const sel = document.getElementById(id); let found = false;
+            for (let o of sel.options) {
+                if (o.value !== 'custom' && Math.abs(parseFloat(o.value) - parseFloat(val)) < 0.001) {
+                    sel.value = o.value; found = true; break;
+                }
+            }
+            if (!found) sel.value = 'custom';
+        }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // SUBMIT
+        // ═══════════════════════════════════════════════════════════════════
+        function prepareSubmit() {
+            document.getElementById('articlesJson').value = JSON.stringify(
+                articles.map(a => ({
+                    desc:     a.desc,
+                    hsn:      a.hsn,
+                    unit:     a.unit,
+                    purity:   parseFloat(a.purity)   || 0,
+                    qty:      parseFloat(a.qty)      || 0,
+                    rate:     parseFloat(a.rate)     || 0,
+                    subTotal: a.subTotal,
+                    gstAmt:   a.gstAmt,
+                    total:    a.total
+                }))
+            );
+            updateSummary();
+        }
+
+        function escH(s) { return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+        // ═══════════════════════════════════════════════════════════════════
+        // INVOICE PREVIEW
+        // ═══════════════════════════════════════════════════════════════════
+        let previewOpen = false;
+
+        function togglePreview() {
+            previewOpen = !previewOpen;
+            const panel = document.getElementById('invoicePreviewPanel');
+            const btn = document.getElementById('btnPreviewInvoice');
+            const btnText = document.getElementById('previewBtnText');
+            panel.classList.toggle('open', previewOpen);
+            btn.classList.toggle('active', previewOpen);
+            btnText.textContent = previewOpen ? 'Hide Preview' : 'Preview Invoice';
+            if (previewOpen) {
+                updateInvoicePreview();
+                panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function numberToWords(n) {
+            if (n === 0) return 'Zero';
+            const o = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine',
+                       'Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen',
+                       'Seventeen','Eighteen','Nineteen'];
+            const t = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+            if (n < 20) return o[n];
+            if (n < 100) return t[Math.floor(n/10)] + (n%10 ? ' '+o[n%10] : '');
+            if (n < 1000) return o[Math.floor(n/100)] + ' Hundred' + (n%100 ? ' '+numberToWords(n%100) : '');
+            if (n < 100000) return numberToWords(Math.floor(n/1000)) + ' Thousand' + (n%1000 ? ' '+numberToWords(n%1000) : '');
+            if (n < 10000000) return numberToWords(Math.floor(n/100000)) + ' Lakh' + (n%100000 ? ' '+numberToWords(n%100000) : '');
+            return numberToWords(Math.floor(n/10000000)) + ' Crore' + (n%10000000 ? ' '+numberToWords(n%10000000) : '');
+        }
+
+        function numberToWordsPaise(amount) {
+            const rupees = Math.floor(amount);
+            const paise  = Math.round((amount - rupees) * 100);
+            let result = numberToWords(rupees) + ' Rupees';
+            if (paise > 0) result += ' and ' + numberToWords(paise) + ' paise';
+            return result + ' Only';
+        }
+
+        // Called when branch dropdown changes
+        function onSaleBranchChange(branch) {
+            document.getElementById('billingBranch').value = branch;
+            const nextIdA = '@ViewBag.NextIdA';
+            const nextIdB = '@ViewBag.NextIdB';
+            const nextId  = (branch === 'B') ? nextIdB : nextIdA;
+            document.getElementById('saleNextIdDisplay').textContent = nextId;
+            if (previewOpen) updateInvoicePreview();
+        }
+
+        function updateInvoicePreview() {
+            const isIGST = (taxMode === 'IGST');
+            const cgstPct = getCGSTPct();
+            const sgstPct = getSGSTPct();
+            const igstPct = getIGSTPct();
+
+            // ── Branch detection ──────────────────────────────────────────
+            const branch     = document.getElementById('saleBranchSelector')?.value || 'A';
+            const isBranchB  = (branch === 'B');
+            const nextIdA    = '@ViewBag.NextIdA';
+            const nextIdB    = '@ViewBag.NextIdB';
+            const saleId     = isBranchB ? nextIdB : nextIdA;
+
+            // ── Fiscal year ───────────────────────────────────────────────
+            const now = new Date();
+            const fyStart = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+            const fyEnd   = (fyStart + 1) % 100;
+            const fiscalYear = `${fyStart}-${String(fyEnd).padStart(2,'0')}`;
+
+            // ── Company address ───────────────────────────────────────────
+            const coAddr = isBranchB
+                ? `Unit 7, Sample Market, Sohna Road,<br>Sector 56, Gurugram,<br>Haryana, 122011`
+                : `Shop No. 12, Demo Plaza, MG Road,<br>Sector 14, Gurugram 122001`;
+
+            // ── Read customer form fields ─────────────────────────────────
+            const custName      = (document.getElementById('CustomerName')?.value || '').toUpperCase() || '—';
+            const custAddr      = document.getElementById('Address')?.value || '';
+            const custCity      = document.getElementById('City')?.value || '';
+            const custPin       = document.getElementById('PinCode')?.value || '';
+            const custState     = document.getElementById('State')?.value || 'Delhi';
+            const custStateCode = document.getElementById('StateCode')?.value || '07';
+            const custGSTIN     = (document.getElementById('GSTIN')?.value || '').toUpperCase();
+            const custEmail     = document.getElementById('Email')?.value || '';
+            const payMode       = document.getElementById('PaymentMode')?.value || 'Cash';
+            const saleDate      = document.getElementById('Date')?.value || '';
+            const createdByName = '@User.FindFirst("FullName")?.Value';
+
+            let dateFmt = '—';
+            if (saleDate) {
+                const d = new Date(saleDate);
+                const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+                dateFmt = `${String(d.getDate()).padStart(2,'0')}-${months[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+            }
+
+            const cityPin = custCity ? (custCity + (custPin ? ' — ' + custPin : '')) : '';
+
+            // ── Totals ────────────────────────────────────────────────────
+            const totalSub = articles.reduce((s,a) => s + a.subTotal, 0);
+            const grand    = articles.reduce((s,a) => s + a.total, 0);
+            const roundOff = Math.round(grand) - grand;
+            const display  = grand + roundOff;
+            const totalQty = articles.reduce((s,a) => s + (parseFloat(a.qty)||0), 0);
+
+            const cgstAmt      = isIGST ? 0 : totalSub * cgstPct / 100;
+            const sgstAmt      = isIGST ? 0 : totalSub * sgstPct / 100;
+            const igstAmt      = isIGST ? totalSub * igstPct / 100 : 0;
+            const totalTaxCalc = isIGST ? igstAmt : (cgstAmt + sgstAmt);
+
+            // ── Article rows ──────────────────────────────────────────────
+            let itemsHTML = '';
+            articles.forEach((a, i) => {
+                const qty  = parseFloat(a.qty)  || 0;
+                const rate = parseFloat(a.rate) || 0;
+                itemsHTML += `<tr>
+                    <td class="tc">${i+1}</td>
+                    <td class="bold tl" style="padding-left:6px">${escH((a.desc || '—').toUpperCase())}</td>
+                    <td class="tc">${escH(a.hsn || '71081300')}</td>
+                    <td class="tr">${qty.toFixed(3)} ${escH(a.unit || 'Grams')}</td>
+                    <td class="tr">${rate.toFixed(2)}</td>
+                    <td class="tr">${a.subTotal.toFixed(2)}</td>
+                </tr>`;
+            });
+
+            // Blank filler rows (no internal borders – just left/right edges)
+            const blanks = Math.max(2, 7 - articles.length);
+            for (let i = 0; i < blanks; i++) {
+                itemsHTML += '<tr><td style="border-left:1px solid #000;border-right:1px solid #000;padding:3px 4px;font-size:9px;">&nbsp;</td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:3px 4px;">&nbsp;</td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:3px 4px;">&nbsp;</td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:3px 4px;">&nbsp;</td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:3px 4px;">&nbsp;</td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:3px 4px;">&nbsp;</td></tr>';
+            }
+
+            // HSN summary
+            const hsnMap = {};
+            articles.forEach(a => {
+                const h = a.hsn || '71081300';
+                if (!hsnMap[h]) hsnMap[h] = { taxable: 0, gst: 0 };
+                hsnMap[h].taxable += a.subTotal;
+                hsnMap[h].gst += a.gstAmt;
+            });
+            let hsnRowsHTML = '';
+            let hsnFootTaxable = 0, hsnFootTax = 0;
+            for (const hsn in hsnMap) {
+                const g = hsnMap[hsn];
+                hsnFootTaxable += g.taxable;
+                if (isIGST) {
+                    const hi = g.taxable * igstPct / 100;
+                    hsnFootTax += hi;
+                    const tdS = 'style="border:1px solid #000;padding:2px 4px;font-size:9px;text-align:right;"';
+                    hsnRowsHTML += `<tr>
+                        <td style="border:1px solid #000;padding:2px 4px;font-size:9px;text-align:left;padding-left:6px;">${escH(hsn)}</td>
+                        <td ${tdS}>${g.taxable.toFixed(2)}</td>
+                        <td ${tdS}>${igstPct}%</td><td ${tdS}>${hi.toFixed(2)}</td>
+                        <td ${tdS}>${hi.toFixed(2)}</td>
+                    </tr>`;
+                } else {
+                    const hc = g.taxable * cgstPct / 100;
+                    const hs = g.taxable * sgstPct / 100;
+                    hsnFootTax += (hc + hs);
+                    const tdS = 'style="border:1px solid #000;padding:2px 4px;font-size:9px;text-align:right;"';
+                    hsnRowsHTML += `<tr>
+                        <td style="border:1px solid #000;padding:2px 4px;font-size:9px;text-align:left;padding-left:6px;">${escH(hsn)}</td>
+                        <td ${tdS}>${g.taxable.toFixed(2)}</td>
+                        <td ${tdS}>${cgstPct}%</td><td ${tdS}>${hc.toFixed(2)}</td>
+                        <td ${tdS}>${sgstPct}%</td><td ${tdS}>${hs.toFixed(2)}</td>
+                        <td ${tdS}>${(hc+hs).toFixed(2)}</td>
+                    </tr>`;
+                }
+            }
+
+            const wordsAmt   = numberToWords(Math.round(display));
+            const wordsTax   = numberToWordsPaise(totalTaxCalc);
+            const taxDescText = isIGST ? `IGST ${igstPct}%` : `CGST ${cgstPct}% + SGST ${sgstPct}%`;
+            const logoUrl     = '@Url.Content("~/logos/logo.svg")';
+
+            // ── HSN table header helpers ───────────────────────────────────
+            const hsnH1 = isIGST
+                ? `<th colspan="2" style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">IGST</th>`
+                : `<th colspan="2" style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Central Tax</th><th colspan="2" style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">State Tax</th>`;
+            const hsnH2 = isIGST
+                ? `<th style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Rate</th><th style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Amount</th>`
+                : `<th style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Rate</th><th style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Amount</th><th style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Rate</th><th style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Amount</th>`;
+            const hsnFoot = isIGST
+                ? `<td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:right;background:#f5f5f5;">${igstPct}%</td><td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:right;background:#f5f5f5;">${igstAmt.toFixed(2)}</td>`
+                : `<td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:right;background:#f5f5f5;">${cgstPct}%</td><td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:right;background:#f5f5f5;">${cgstAmt.toFixed(2)}</td><td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:right;background:#f5f5f5;">${sgstPct}%</td><td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:right;background:#f5f5f5;">${sgstAmt.toFixed(2)}</td>`;
+
+            const TD  = (extra) => `style="border:1px solid #000;padding:2px 4px;font-size:9.5px;vertical-align:middle;${extra||''}"`;
+            const THD = (extra) => `style="border:1px solid #000;padding:2.5px 4px;font-size:9px;background:#f5f5f5;text-align:center;${extra||''}"`;
+
+            const html = `<div style="font-family:Arial,sans-serif;font-size:10px;color:#000;max-width:700px;">
+
+<!-- Logo -->
+<div style="text-align:center;padding:4px 0 2px;">
+  <img src="${logoUrl}" alt="Aurum Gold Traders" style="height:48px;width:auto;" />
+</div>
+
+<!-- Title -->
+<div style="text-align:center;font-size:15px;font-weight:bold;padding:3px 0 5px;letter-spacing:0.5px;">Tax Invoice</div>
+
+<!-- Main box -->
+<div style="border:1px solid #000;display:flex;">
+  <!-- LEFT -->
+  <div style="flex:1;border-right:1px solid #000;display:flex;flex-direction:column;">
+    <div style="padding:5px 7px;border-bottom:1px solid #000;">
+      <div style="font-size:10.5px;font-weight:bold;">AURUM GOLD TRADERS ${fiscalYear}</div>
+      <div style="font-size:9px;line-height:1.7;margin-top:2px;">
+        ${coAddr}<br>
+        GSTIN/UIN: 06ABCDE1234F1Z5<br>
+        State Name :&nbsp; Haryana, Code :&nbsp; 06
+      </div>
+    </div>
+    <div style="padding:5px 7px;border-bottom:1px solid #000;">
+      <div style="font-size:8.5px;color:#555;">Consignee (Ship to)</div>
+      <div style="font-weight:bold;font-size:9.5px;">${escH(custName)}</div>
+      <div style="font-size:9px;line-height:1.65;">
+        ${escH(custAddr)}<br>
+        ${cityPin ? escH(cityPin)+'<br>' : ''}
+        ${custGSTIN ? 'GSTIN/UIN :&nbsp; '+escH(custGSTIN)+'<br>' : ''}
+        State Name :&nbsp; ${escH(custState)}, Code :&nbsp; ${escH(custStateCode)}
+      </div>
+    </div>
+    <div style="padding:5px 7px;">
+      <div style="font-size:8.5px;color:#555;">Buyer (Bill to)</div>
+      <div style="font-weight:bold;font-size:9.5px;">${escH(custName)}</div>
+      <div style="font-size:9px;line-height:1.65;">
+        ${escH(custAddr)}<br>
+        ${custGSTIN ? 'GSTIN/UIN :&nbsp; '+escH(custGSTIN)+'<br>' : ''}
+        State Name :&nbsp; ${escH(custState)}, Code :&nbsp; ${escH(custStateCode)}
+      </div>
+    </div>
+  </div>
+  <!-- RIGHT: meta -->
+  <div style="width:46%;">
+    <table style="width:100%;height:100%;border-collapse:collapse;">
+      <tr><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">Invoice No.</td><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;">Dated</td></tr>
+      <tr><td style="font-weight:bold;font-size:10.5px;padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">${escH(saleId)}</td><td style="font-weight:bold;font-size:10.5px;padding:2px 5px;border-bottom:1px solid #ddd;">${dateFmt}</td></tr>
+      <tr><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">Delivery Note</td><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;">Mode/Terms of Payment</td></tr>
+      <tr><td style="padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">&nbsp;</td><td style="padding:2px 5px;border-bottom:1px solid #ddd;">${escH(payMode)}</td></tr>
+      <tr><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">Reference No. &amp; Date.</td><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;">Other References</td></tr>
+      <tr><td style="padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">&nbsp;</td><td style="padding:2px 5px;border-bottom:1px solid #ddd;">&nbsp;</td></tr>
+      <tr><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">Buyer's Order No.</td><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;">Dated</td></tr>
+      <tr><td style="padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">&nbsp;</td><td style="padding:2px 5px;border-bottom:1px solid #ddd;">&nbsp;</td></tr>
+      <tr><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">Dispatch Doc No.</td><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;">Delivery Note Date</td></tr>
+      <tr><td style="padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">&nbsp;</td><td style="padding:2px 5px;border-bottom:1px solid #ddd;">&nbsp;</td></tr>
+      <tr><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">Dispatched through</td><td style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;">Destination</td></tr>
+      <tr><td style="padding:2px 5px;border-bottom:1px solid #ddd;border-right:1px solid #ddd;">&nbsp;</td><td style="padding:2px 5px;border-bottom:1px solid #ddd;">${escH(custCity)}</td></tr>
+      <tr><td colspan="2" style="font-size:8.5px;color:#555;padding:2px 5px;border-bottom:1px solid #ddd;">Terms of Delivery</td></tr>
+      <tr><td colspan="2" style="font-size:8.5px;color:#444;padding:2px 5px;">${escH(taxDescText)} | By: ${escH(createdByName)||'—'}</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Items table -->
+<table style="width:100%;border-collapse:collapse;border:1px solid #000;border-top:none;">
+  <thead>
+    <tr>
+      <th ${THD('width:22px;')}>SI<br>No.</th>
+      <th ${THD('text-align:left;padding-left:5px;')}>Description of Goods</th>
+      <th ${THD('width:66px;')}>HSN/SAC</th>
+      <th ${THD('width:86px;')}>Quantity</th>
+      <th ${THD('width:76px;')}>Rate<br><span style="font-weight:normal;font-size:8px">(Incl. of Tax)</span></th>
+      <th ${THD('width:82px;')}>Amount</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${itemsHTML}
+    <!-- subtotal row -->
+    <tr><td colspan="5" style="border:none;"></td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;">${totalSub.toFixed(2)}</td></tr>
+    <!-- tax rows -->
+    ${isIGST
+      ? `<tr><td colspan="4" style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;font-style:italic;">Igst ${igstPct}%</td><td style="border:none;"></td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;">${igstAmt.toFixed(2)}</td></tr>`
+      : `<tr><td colspan="4" style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;font-style:italic;">Cgst ${cgstPct}%</td><td style="border:none;"></td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;">${cgstAmt.toFixed(2)}</td></tr>
+         <tr><td colspan="4" style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;font-style:italic;">Sgst ${sgstPct}%</td><td style="border:none;"></td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;">${sgstAmt.toFixed(2)}</td></tr>`
+    }
+    ${Math.abs(roundOff) > 0.001 ? `<tr><td colspan="4" style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;font-style:italic;">Round Off</td><td style="border:none;"></td><td style="border-left:1px solid #000;border-right:1px solid #000;padding:2px 4px;font-size:9.5px;text-align:right;">${roundOff.toFixed(2)}</td></tr>` : ''}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="2" ${TD('text-align:center;font-weight:bold;background:#f5f5f5;')}>Total</td>
+      <td ${TD('background:#f5f5f5;')}></td>
+      <td ${TD('text-align:right;font-weight:bold;background:#f5f5f5;')}>${totalQty.toFixed(3)} gram</td>
+      <td ${TD('background:#f5f5f5;')}></td>
+      <td ${TD('text-align:right;font-weight:bold;background:#f5f5f5;')}>&#8377; ${display.toFixed(2)}</td>
+    </tr>
+  </tfoot>
+</table>
+
+<!-- Amount in words -->
+<div style="border:1px solid #000;border-top:none;padding:3px 7px;display:flex;justify-content:space-between;align-items:center;">
+  <div>
+    <div style="font-size:8.5px;color:#555;">Amount Chargeable (in words)</div>
+    <div style="font-weight:bold;font-size:10.5px;">INR ${wordsAmt} Only</div>
+  </div>
+  <div style="font-style:italic;font-size:9px;">E. &amp; O.E</div>
+</div>
+
+<!-- HSN summary -->
+<table style="width:100%;border-collapse:collapse;border:1px solid #000;border-top:none;">
+  <thead>
+    <tr>
+      <th rowspan="2" style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:left;padding-left:5px;width:72px;">HSN/SAC</th>
+      <th rowspan="2" style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Taxable<br>Value</th>
+      ${hsnH1}
+      <th rowspan="2" style="border:1px solid #000;padding:2px 4px;font-size:9px;background:#f5f5f5;text-align:center;">Total<br>Tax Amt</th>
+    </tr>
+    <tr>${hsnH2}</tr>
+  </thead>
+  <tbody>${hsnRowsHTML}</tbody>
+  <tfoot>
+    <tr>
+      <td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:left;padding-left:5px;background:#f5f5f5;">Total</td>
+      <td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:right;background:#f5f5f5;">${hsnFootTaxable.toFixed(2)}</td>
+      ${hsnFoot}
+      <td style="border:1px solid #000;padding:2px 4px;font-size:9px;font-weight:bold;text-align:right;background:#f5f5f5;">${hsnFootTax.toFixed(2)}</td>
+    </tr>
+  </tfoot>
+</table>
+
+<!-- Tax amount in words -->
+<div style="border:1px solid #000;border-top:none;padding:3px 7px;font-size:9.5px;font-weight:bold;">
+  Tax Amount (in words) :&nbsp;&nbsp;INR ${wordsTax}
+</div>
+
+<!-- Declaration + Signature -->
+<div style="border:1px solid #000;border-top:none;display:flex;min-height:70px;">
+  <div style="flex:1;padding:5px 7px;border-right:1px solid #ccc;">
+    <div style="font-weight:bold;font-size:9px;margin-bottom:2px;text-decoration:underline;">Declaration</div>
+    <div style="font-size:8.5px;color:#444;line-height:1.6;">We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.</div>
+  </div>
+  <div style="width:200px;padding:5px 7px;text-align:right;">
+    <div style="font-weight:bold;font-size:9.5px;margin-bottom:28px;">for AURUM GOLD TRADERS ${fiscalYear}</div>
+    <div style="font-size:9px;border-top:1px solid #000;padding-top:3px;">Authorised Signatory</div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div style="border:1px solid #000;border-top:none;text-align:center;padding:3px 7px;font-size:9px;font-style:italic;color:#555;">
+  This is a Computer Generated Invoice
+</div>
+</div>`;
+
+            document.getElementById('invoicePreviewContent').innerHTML = html;
+        }
+
+        // -- Init --
+        document.addEventListener('DOMContentLoaded', () => {
+            addRow();
+
+            // Auto-refresh preview when customer/meta fields change
+            const watchFields = ['CustomerName','Address','City','PinCode','State','StateCode',
+                                 'GSTIN','Email','PAN','PaymentMode','Date','Remarks'];
+            watchFields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', () => {
+                        if (previewOpen) updateInvoicePreview();
+                    });
+                    el.addEventListener('change', () => {
+                        if (previewOpen) updateInvoicePreview();
+                    });
+                }
+            });
+        });
+    </script>
+}

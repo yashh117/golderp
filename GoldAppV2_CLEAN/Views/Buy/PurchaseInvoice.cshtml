@@ -1,0 +1,555 @@
+@model GoldAppV2.Models.BuyRecord
+@{
+    Layout = null;
+
+    var articles = new List<System.Text.Json.JsonElement>();
+    if (!string.IsNullOrEmpty(Model.ArticlesJson))
+    {
+        try { articles = System.Text.Json.JsonSerializer.Deserialize<List<System.Text.Json.JsonElement>>(Model.ArticlesJson) ?? new(); }
+        catch { }
+    }
+    bool hasArticles = articles.Count > 0;
+
+    string TryStr(System.Text.Json.JsonElement e, string k, string d = "")
+    { try { return e.GetProperty(k).GetString() ?? d; } catch { return d; } }
+    decimal TryDec(System.Text.Json.JsonElement e, string k)
+    { try { return e.GetProperty(k).GetDecimal(); } catch { return 0; } }
+
+    decimal grandTotal = hasArticles
+        ? articles.Sum(a => TryDec(a, "total"))
+        : Model.Total;
+
+    string NumberToWords(long n)
+    {
+        if (n == 0) return "Zero";
+        string[] ones = { "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+                          "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+                          "Seventeen", "Eighteen", "Nineteen" };
+        string[] tens = { "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety" };
+        if (n < 20)       return ones[n];
+        if (n < 100)      return tens[n / 10] + (n % 10 != 0 ? " " + ones[n % 10] : "");
+        if (n < 1000)     return ones[n / 100] + " Hundred" + (n % 100 != 0 ? " " + NumberToWords(n % 100) : "");
+        if (n < 100000)   return NumberToWords(n / 1000) + " Thousand" + (n % 1000 != 0 ? " " + NumberToWords(n % 1000) : "");
+        if (n < 10000000) return NumberToWords(n / 100000) + " Lakh" + (n % 100000 != 0 ? " " + NumberToWords(n % 100000) : "");
+        return NumberToWords(n / 10000000) + " Crore" + (n % 10000000 != 0 ? " " + NumberToWords(n % 10000000) : "");
+    }
+    string amountWords = NumberToWords((long)Math.Floor(grandTotal)) + " Rupees Only";
+
+    bool isAdmin = User?.IsInRole("Admin") == true ||
+                   User?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value == "Admin";
+
+    // Check if the current non-admin user can edit (own record + within 24 hours)
+    bool canEdit = isAdmin;
+    if (!isAdmin)
+    {
+        var currentUserName = User?.FindFirst("FullName")?.Value;
+        bool isOwn = Model.CreatedByName == currentUserName;
+        bool within24h = (DateTime.Now - Model.CreatedAt).TotalHours <= 24;
+        canEdit = isOwn && within24h;
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Purchase Receipt — @Model.RecordId</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: Arial, sans-serif; font-size: 11px; background: #e8e8e8; color: #000; }
+
+/* ── Toolbar (screen only, hidden on print) ── */
+.toolbar {
+    background: #1a1a2e; color: #fff;
+    padding: 10px 20px;
+    display: flex; align-items: center; gap: 8px;
+    position: sticky; top: 0; z-index: 100; flex-wrap: wrap;
+}
+.toolbar h4 { flex: 1; font-size: 14px; color: #d4af37; min-width: 180px; }
+.btn-t {
+    padding: 7px 16px; border-radius: 5px; border: none;
+    cursor: pointer; font-size: 12px; font-weight: 600;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+}
+.btn-print  { background: #d4af37; color: #1a1a2e; }
+.btn-list   { background: transparent; color: #ccc; border: 1px solid #555; }
+.btn-view   { background: #2980b9; color: #fff; }
+.btn-edit   { background: #1565a0; color: #fff; }
+.btn-delete { background: #c0392b; color: #fff; }
+
+/* ── Receipt wrapper ── */
+.page-wrap { max-width: 700px; margin: 22px auto 40px; background: #fff; box-shadow: 0 4px 24px rgba(0,0,0,.2); }
+.receipt { padding: 18px 22px 16px; }
+
+/* ── Logo header (mirrors invoice layout) ── */
+.rec-header-outer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 0 6px;
+}
+.rec-header-outer .rec-title {
+    font-size: 13px; font-weight: bold; letter-spacing: 0.8px;
+    border: 2px solid #000; padding: 3px 12px;
+}
+.rec-header-outer .logo-wrap {
+    display: flex; flex-direction: column; align-items: center; flex: 1;
+}
+.rec-header-outer .logo-wrap img { height: 48px; width: auto; display: block; }
+.rec-header-outer .spacer { width: 120px; }
+
+/* ── Header text ── */
+.hdr-gst  { font-size: 10.5px; font-weight: 600; }
+.hdr-name { font-size: 19px; font-weight: 900; letter-spacing: 3px; text-align: center; text-transform: uppercase; margin: 3px 0 2px; }
+.hdr-addr { font-size: 10px; text-align: center; margin-bottom: 8px; }
+.hdr-rule1 { border: none; border-top: 2.5px solid #000; margin-bottom: 2px; }
+.hdr-rule2 { border: none; border-top: 1px solid #000;   margin-bottom: 10px; }
+
+/* ── No. / Date row ── */
+.meta-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 11px; }
+.rec-no   { font-size: 17px; font-weight: 900; border-bottom: 1px solid #000; display: inline-block; min-width: 60px; padding-bottom: 1px; }
+.date-val { border-bottom: 1px solid #000; display: inline-block; min-width: 160px; padding: 0 4px 1px; font-size: 11.5px; }
+
+/* ── Name / Address fields ── */
+.info-block { margin-bottom: 10px; }
+.info-row   { display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px; font-size: 11px; }
+.info-lbl   { font-weight: 700; white-space: nowrap; min-width: 52px; }
+.fill-line  { flex: 1; border-bottom: 1px dotted #444; min-height: 14px; padding: 0 4px 1px; }
+
+/* ── Articles table ── */
+.art-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.art-table th {
+    border: 1px solid #000; padding: 5px 5px;
+    text-align: center; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; background: #e8e8e8; letter-spacing: .3px;
+}
+.art-table td {
+    border: 1px solid #000; padding: 4px 5px;
+    text-align: center; font-size: 10.5px; height: 22px;
+}
+.art-table td.left-td { text-align: left; }
+.art-table .total-row td { font-weight: 700; background: #f0f0f0; }
+.art-table .empty-row td { height: 22px; }
+
+/* ── Amount in words ── */
+.amt-words { border: 1px solid #000; padding: 5px 8px; margin: 4px 0 8px; font-size: 10.5px; }
+
+/* ── Declaration ── */
+.decl p        { font-size: 10.5px; line-height: 1.7; }
+.decl .hindi   { font-size: 11px; line-height: 1.8; }
+.decl .bold    { font-weight: 700; }
+
+/* ── Signature row ── */
+.sig-row { display: flex; justify-content: space-between; align-items: flex-end; margin: 12px 0 6px; }
+.sig-box { text-align: center; }
+.sig-img  { height: 55px; max-width: 160px; object-fit: contain; display: block; margin: 0 auto 3px; border-bottom: 1px solid #000; }
+.sig-line { width: 160px; height: 48px; display: block; border-bottom: 1px solid #000; margin-bottom: 3px; }
+.sig-lbl  { font-size: 9.5px; font-weight: 600; }
+
+/* ── Mobile / Landline row ── */
+.mobile-row { display: flex; gap: 30px; font-size: 10.5px; margin-top: 6px; }
+.mob-field  { display: flex; gap: 6px; align-items: baseline; }
+.mob-fill   { border-bottom: 1px dotted #444; min-width: 150px; padding-left: 4px; font-size: 11px; }
+
+/* ── Footer ── */
+.tc { font-size: 9px; text-align: right; margin-top: 4px; font-style: italic; }
+
+/* ── PRINT ── */
+            @@media print {
+                html, body {
+                    background: #fff;
+                    font-size: 11.5px;
+                    height: 100%;
+                }
+
+                .toolbar {
+                    display: none !important;
+                }
+
+                .page-wrap {
+                    margin: 0;
+                    box-shadow: none;
+                    max-width: 100%;
+                    width: 100%;
+                    height: 100%;
+                }
+
+                .receipt {
+                    /* Replaces page margins so content isn't edge-to-edge */
+                    padding: 10mm 12mm 10mm 12mm;
+                    height: 100%;
+                    display: flex;
+                    flex-direction: column;
+                    box-sizing: border-box;
+                    overflow: hidden;
+                }
+                /* ← This is the key fix: zero page margins kills browser URL/timestamp/page numbers */
+                @@page {
+                    size: A4 portrait;
+                    margin: 0;
+                }
+                /* Header */
+                .rec-header-outer .logo-wrap img {
+                    height: 52px;
+                }
+
+                .hdr-name {
+                    font-size: 20px;
+                    margin: 4px 0 3px;
+                    letter-spacing: 3px;
+                }
+
+                .hdr-gst.hdr-gst {
+                    font-size: 10.5px;
+                    font-weight: 600;
+                }
+
+                .hdr-addr {
+                    font-size: 10.5px;
+                    margin-bottom: 8px;
+                }
+
+                .hdr-rule1 {
+                    margin-bottom: 2px;
+                }
+
+                .hdr-rule2 {
+                    margin-bottom: 10px;
+                }
+                /* No. / Date */
+                .meta-row {
+                    margin-bottom: 10px;
+                }
+
+                .rec-no {
+                    font-size: 18px;
+                }
+
+                .date-val {
+                    font-size: 12px;
+                }
+                /* Name / Address */
+                .info-block {
+                    margin-bottom: 12px;
+                }
+
+                .info-row {
+                    margin-bottom: 7px;
+                    font-size: 11.5px;
+                }
+
+                .fill-line {
+                    font-size: 11.5px;
+                }
+                /* Table */
+                .art-table {
+                    flex-shrink: 0;
+                }
+
+                    .art-table th {
+                        font-size: 10.5px;
+                        padding: 6px 5px;
+                    }
+
+                    .art-table td {
+                        font-size: 11px;
+                        padding: 5px 5px;
+                        height: 26px;
+                    }
+
+                    .art-table .empty-row td {
+                        height: 36px;
+                    }
+
+                    .art-table .total-row td {
+                        font-size: 11.5px;
+                        padding: 6px 5px;
+                    }
+                /* Amount in words */
+                .amt-words {
+                    font-size: 11px;
+                    padding: 6px 8px;
+                    margin: 6px 0 10px;
+                }
+                /* Declaration — flex:1 fills remaining space so sig stays at bottom */
+                .decl {
+                    margin-top: 10px;
+                    flex: 1;
+                }
+
+                    .decl p {
+                        font-size: 11px;
+                        line-height: 1.9;
+                    }
+
+                    .decl .hindi {
+                        font-size: 11.5px;
+                        line-height: 2;
+                    }
+
+                    .decl .bold {
+                        font-size: 12px;
+                    }
+                /* Signature */
+                .sig-row {
+                    margin: 18px 0 10px;
+                    flex-shrink: 0;
+                }
+
+                .sig-img {
+                    height: 60px;
+                }
+
+                .sig-line {
+                    height: 55px;
+                    width: 170px;
+                }
+
+                .sig-lbl {
+                    font-size: 10px;
+                }
+                /* Mobile row */
+                .mobile-row {
+                    font-size: 11px;
+                    margin-top: 10px;
+                    flex-shrink: 0;
+                }
+
+                .mob-fill {
+                    min-width: 160px;
+                }
+                /* T&C */
+                .tc {
+                    font-size: 9.5px;
+                    margin-top: 6px;
+                    flex-shrink: 0;
+                }
+            }
+</style>
+</head>
+<body>
+
+<!-- ── Toolbar (hidden on print) ── -->
+<div class="toolbar">
+    <h4>📄 Purchase Receipt — @Model.RecordId</h4>
+    <button class="btn-t btn-print" onclick="window.print()">🖨 Print</button>
+    @if (isAdmin)
+    {
+        <a href="/Buy/List"            class="btn-t btn-list">← Purchase List</a>
+        <a href="/Buy/View/@Model.Id"  class="btn-t btn-view">👁 View Details</a>
+    }
+    else
+    {
+        <a href="/Buy/Create"          class="btn-t btn-list">← New Purchase</a>
+    }
+    @if (canEdit)
+    {
+        <a href="/Buy/Edit/@Model.Id" class="btn-t btn-edit">✏ Edit</a>
+    }
+    @if (isAdmin)
+    {
+        <a href="/Buy/Delete/@Model.Id"
+           class="btn-t btn-delete"
+           onclick="return confirm('Delete purchase @Model.RecordId? This cannot be undone.')">🗑 Delete</a>
+    }
+</div>
+
+<div class="page-wrap">
+<div class="receipt">
+
+    <!-- ── Logo Header (matches Tax Invoice layout) ── -->
+            <!-- ── Logo Header (matches Tax Invoice layout) ── -->
+            <div class="rec-header-outer">
+                <div class="rec-title">PURCHASE RECEIPT</div>
+                <div class="logo-wrap">
+                    @if (!string.IsNullOrEmpty(ViewBag.LogoBase64 as string))
+                    {
+                        <img src="@ViewBag.LogoBase64" alt="Aurum Gold Traders" style="height:48px;width:auto;display:block;" />
+                    }
+                    else
+                    {
+                        <img src="/logos/logo.svg" alt="Aurum Gold Traders" style="height:48px;width:auto;display:block;" />
+                    }
+                </div>
+                <div class="spacer"></div>
+            </div>
+    <!-- ── Header ── -->
+            <div class="hdr-gst" style="display:flex; justify-content:space-between; align-items:center;">
+                <span>GST No. : 06ABCDE1234F1Z5</span>
+                <span>PAN : ABCDE1234F</span>
+            </div>
+    <div class="hdr-name">Aurum Gold Traders</div>
+    @{
+        // Use RecordId prefix to determine which branch address to show
+        bool isBranchB = Model.RecordId?.StartsWith("GB-") == true;
+    }
+    @if (isBranchB)
+    {
+        <div class="hdr-addr">Branch B : Unit 7, Sample Market, Sohna Road, Sector 56, Gurugram - 122011 (Hr.)</div>
+    }
+    else
+    {
+        <div class="hdr-addr">Shop No. 12, Demo Plaza, MG Road, Sector 14, Gurugram - 122001</div>
+    }
+
+    <hr class="hdr-rule1" />
+    <hr class="hdr-rule2" />
+
+    <!-- ── No. + Date ── -->
+    <div class="meta-row">
+        <div>No. &nbsp;<span class="rec-no">@Model.RecordId</span></div>
+        <div>Dated &nbsp;<span class="date-val">@Model.Date.ToString("dd / MM / yyyy")</span></div>
+    </div>
+
+    <!-- ── Name + Address ── -->
+    <div class="info-block">
+        <div class="info-row">
+            <span class="info-lbl">Name</span>
+            <span class="fill-line">@Model.FullName</span>
+        </div>
+        <div class="info-row">
+            <span class="info-lbl">Address</span>
+            <span class="fill-line">@Model.Address@(!string.IsNullOrEmpty(Model.City) ? ", " + Model.City : "")</span>
+        </div>
+        <div style="display:flex;gap:30px;font-size:10.5px;margin-top:2px">
+            @if (!string.IsNullOrEmpty(Model.PAN))
+            {
+                <span><b>PAN:</b> @Model.PAN</span>
+            }
+            @if (!string.IsNullOrEmpty(Model.AadhaarNo))
+            {
+                <span><b>Aadhaar:</b> @Model.AadhaarNo</span>
+            }
+        </div>
+    </div>
+
+    <!-- ── Articles Table ── -->
+    <table class="art-table">
+        <thead>
+            <tr>
+                <th style="width:36px">S.NO</th>
+                <th style="width:140px">Metal Type</th>
+                <th style="width:62px">Dust</th>
+                <th style="width:88px">Net Weight</th>
+                <th style="width:72px">Purity&nbsp;...%</th>
+                <th style="width:72px">Rate</th>
+                <th style="width:80px">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (hasArticles)
+            {
+                int rowNo = 0;
+                foreach (var art in articles)
+                {
+                    rowNo++;
+                    string itemType = TryStr(art, "itemType", "Gold");
+                    string custom   = TryStr(art, "itemTypeCustom");
+                    string display  = (itemType == "Others" && !string.IsNullOrEmpty(custom)) ? custom : itemType;
+                    decimal dust    = TryDec(art, "dust");
+                    decimal net     = TryDec(art, "net");
+                    decimal purity  = TryDec(art, "purity");
+                    decimal rate    = TryDec(art, "rate");
+                    decimal total   = TryDec(art, "total");
+                    <tr>
+                        <td>@rowNo</td>
+                        <td class="left-td">@display</td>
+                        <td>@(dust > 0 ? dust.ToString("F3") : "")</td>
+                        <td><b>@net.ToString("F3")</b></td>
+                        <td>@(purity > 0 ? purity.ToString("F2") + "%" : "")</td>
+                        <td>@(rate > 0 ? rate.ToString("N2") : "")</td>
+                        <td><b>@(total > 0 ? total.ToString("N2") : "")</b></td>
+                    </tr>
+                }
+                @for (int bl = articles.Count; bl < 8; bl++)
+                {
+                    <tr class="empty-row"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td>1</td>
+                    <td class="left-td">@Model.Item</td>
+                    <td></td>
+                    <td><b>@Model.QuantityInGrams.ToString("F3")</b></td>
+                    <td></td>
+                    <td>@(Model.Rate > 0 ? Model.Rate.ToString("N2") : "")</td>
+                    <td><b>@Model.Total.ToString("N2")</b></td>
+                </tr>
+                @for (int bl = 1; bl < 8; bl++)
+                {
+                    <tr class="empty-row"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                }
+            }
+        </tbody>
+        <tfoot>
+            <tr class="total-row">
+                <td colspan="6" style="text-align:right;padding-right:10px">TOTAL</td>
+                <td><b>₹@grandTotal.ToString("N2")</b></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- ── Amount in Words ── -->
+    <div class="amt-words">
+        Amount in Words: <strong>@amountWords</strong>
+    </div>
+
+    <!-- ── Declaration ── -->
+    <div class="decl" style="margin-top:8px">
+        <div style="display:flex;gap:6px;align-items:baseline;margin-bottom:4px;font-size:11px">
+            <span style="font-weight:700">I</span>
+            <span class="fill-line">@Model.FullName</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:baseline;margin-bottom:6px;font-size:11px">
+            <span style="font-weight:700">S/O, D/O, W/O</span>
+            <span class="fill-line"></span>
+        </div>
+        <p>HAVE APPROACHED YOUR OUTLET FOR SALE OF MY JEWELLERY WITH DETAILS MENTIONED ABOVE.</p>
+        <p style="margin-top:3px">I DECLARE THAT I AM THE SOLE RIGHTFUL OWNER OF THE JEWELLERY AND NONE OTHER THAN ME HAS ANY OTHER INTEREST IN THE SAME.</p>
+        <p style="margin-top:3px">WITH RESPECT TO THE SAME IT HAS BEEN EXPLAINED TO ME AND I HAVE UNDERSTOOD THAT THE VALUATION OF THE JEWELLERY WILL BE ASSESSED ON THE BASIS OF PURITY / CONTENT RECEIVED.</p>
+        <div style="margin-top:8px">
+            <p class="bold">E. &amp; O. E.</p>
+            <p class="hindi">(ये सोने के गहने मेरे अपने हैं, इसमें किसी का कोई लेना – देना नहीं है, इन गहनों को मैं अपनी मर्जी से बेच रहा हु,</p>
+            <p class="hindi">और जो मैं पहचान पत्र दे रहा हु वो ओरिजिनल है, इस बात का मैं सत्यापन करता / करती हूँ।)</p>
+            <p class="hindi bold" style="margin-top:4px">खरीदा हुआ माल वापिस नहीं होगा</p>
+        </div>
+    </div>
+
+    <!-- ── Signature Row ── -->
+    <div class="sig-row">
+        <div class="sig-box">
+            <span class="sig-line" style="width:140px"></span>
+            <span class="sig-lbl">Authorised Signatory</span>
+        </div>
+        <div class="sig-box">
+            @if (!string.IsNullOrEmpty(Model.SignaturePath))
+            {
+                <img src="@Model.SignaturePath" class="sig-img" alt="Customer Signature" />
+            }
+            else
+            {
+                <span class="sig-line"></span>
+            }
+            <span class="sig-lbl">CUSTOMER SIGNATURE</span>
+        </div>
+    </div>
+
+    <!-- ── Mobile + Landline ── -->
+    <div class="mobile-row">
+        <div class="mob-field">
+            <span style="font-weight:700">MOBILE NO.</span>
+            <span class="mob-fill">@Model.Mobile</span>
+        </div>
+        <div class="mob-field">
+            <span style="font-weight:700">LANDLINE NO.</span>
+            <span class="mob-fill"></span>
+        </div>
+    </div>
+
+    <div class="tc">*T&amp;C apply</div>
+
+</div><!-- /receipt -->
+</div><!-- /page-wrap -->
+
+</body>
+</html>

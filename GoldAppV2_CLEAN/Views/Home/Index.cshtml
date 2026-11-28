@@ -1,0 +1,1253 @@
+@using GoldAppV2.Models
+@using GoldAppV2.Infrastructure
+@{
+    ViewData["Title"] = "Dashboard";
+    var monthName = DateTime.Now.ToString("MMMM yyyy");
+    var inv = ViewBag.Inventory as GoldAppV2.Models.InventoryStats ?? new GoldAppV2.Models.InventoryStats();
+    var mm = ViewBag.MonthlyMetal as GoldAppV2.Models.MonthlyMetalStats ?? new GoldAppV2.Models.MonthlyMetalStats();
+    decimal goldSoldPct = inv.GoldPurchasedGrams > 0 ? Math.Min(100, inv.GoldSoldGrams / inv.GoldPurchasedGrams * 100) : 0;
+    decimal silverSoldPct = inv.SilverPurchasedGrams > 0 ? Math.Min(100, inv.SilverSoldGrams / inv.SilverPurchasedGrams * 100) : 0;
+    bool isProfit = inv.ProfitLoss >= 0;
+    int selYear = (int)(ViewBag.InvYear ?? DateTime.Now.Year);
+    int selMonth = (int)(ViewBag.InvMonth ?? DateTime.Now.Month);
+    string selMonthName = new DateTime(selYear, selMonth, 1).ToString("MMMM yyyy");
+}
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+    /* ═══ FONTS ════════════════════════════════════════════════ */
+    #dash-root {
+        font-family: 'DM Sans', sans-serif;
+    }
+
+        #dash-root .display-font {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+    /* ═══ HERO HEADER ══════════════════════════════════════════ */
+    .dash-hero {
+        padding: 32px 28px 24px;
+        background: linear-gradient(135deg, rgba(212,175,55,0.04) 0%, transparent 60%);
+        border-bottom: 1px solid var(--border, #eee);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .dash-hero::after {
+            content: '';
+            position: absolute;
+            top: -80px;
+            right: -80px;
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(circle, rgba(212,175,55,0.06) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+    .hero-inner {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        position: relative;
+        z-index: 1;
+    }
+
+    .hero-eyebrow {
+        font-size: 10px;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        color: var(--gold, #d4af37);
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .hero-title {
+        font-family: 'Playfair Display', serif;
+        font-size: clamp(22px,3vw,32px);
+        font-weight: 800;
+        color: var(--text-dark, #1a1a2e);
+        line-height: 1.1;
+    }
+
+        .hero-title span {
+            color: var(--gold, #d4af37);
+        }
+
+    .hero-date {
+        font-size: 12px;
+        color: #888;
+        margin-top: 3px;
+    }
+
+    .live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 13px;
+        border-radius: 100px;
+        font-size: 11px;
+        font-weight: 600;
+        background: rgba(212,175,55,0.1);
+        color: var(--gold, #d4af37);
+        border: 1px solid rgba(212,175,55,0.25);
+    }
+
+    .live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #2ecc71;
+        box-shadow: 0 0 6px #2ecc71;
+        animation: blink 2s infinite;
+    }
+
+    @@keyframes blink {
+        0%, 100% {
+            opacity: 1
+        }
+
+        50% {
+            opacity: 0.35
+        }
+    }
+
+    /* ═══ BODY ═════════════════════════════════════════════════ */
+    .dash-body {
+        padding: 24px 28px 48px;
+    }
+
+    .section-gap {
+        margin-bottom: 28px;
+    }
+
+    .section-label {
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #888;
+        font-weight: 700;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .section-label::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border, #eee);
+        }
+
+    /* ═══ KPI CARDS ════════════════════════════════════════════ */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 14px;
+    }
+
+    @@media(max-width:900px) {
+        .kpi-grid {
+            grid-template-columns: repeat(2,1fr);
+        }
+    }
+
+    @@media(max-width:480px) {
+        .kpi-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    .kpi-card {
+        background: var(--panel, #fff);
+        border: 1px solid var(--border, #eee);
+        border-radius: 12px;
+        padding: 20px;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            border-radius: 12px 0 0 12px;
+        }
+
+        .kpi-card.gold::before {
+            background: var(--gold, #d4af37);
+        }
+
+        .kpi-card.blue::before {
+            background: #4a9eff;
+        }
+
+        .kpi-card.green::before {
+            background: #2ecc71;
+        }
+
+        .kpi-card.red::before {
+            background: #e74c3c;
+        }
+
+    .kpi-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        margin-bottom: 12px;
+    }
+
+    .kpi-card.gold .kpi-icon {
+        background: rgba(212,175,55,0.12);
+        color: var(--gold,#d4af37);
+    }
+
+    .kpi-card.blue .kpi-icon {
+        background: rgba(74,158,255,0.12);
+        color: #4a9eff;
+    }
+
+    .kpi-card.green .kpi-icon {
+        background: rgba(46,204,113,0.12);
+        color: #2ecc71;
+    }
+
+    .kpi-card.red .kpi-icon {
+        background: rgba(231,76,60,0.12);
+        color: #e74c3c;
+    }
+
+    .kpi-value {
+        font-size: clamp(20px,2.2vw,26px);
+        font-weight: 800;
+        line-height: 1.1;
+        margin-bottom: 4px;
+    }
+
+    .kpi-label {
+        font-size: 11px;
+        color: #888;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        font-weight: 500;
+    }
+
+    /* ═══ MONTH STRIP ══════════════════════════════════════════ */
+    .month-strip {
+        background: linear-gradient(135deg, rgba(212,175,55,0.06), rgba(74,158,255,0.04));
+        border: 1px solid var(--border, #eee);
+        border-left: 3px solid var(--gold, #d4af37);
+        border-radius: 12px;
+        padding: 18px 22px;
+    }
+
+    .month-strip-head {
+        margin-bottom: 16px;
+    }
+
+    .month-strip-title {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: var(--gold, #d4af37);
+        font-weight: 700;
+    }
+
+    .month-grid {
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 12px;
+    }
+
+    @@media(max-width:600px) {
+        .month-grid {
+            grid-template-columns: repeat(2,1fr);
+        }
+    }
+
+    .month-kpi {
+        text-align: center;
+        padding: 12px;
+        background: var(--panel, #fff);
+        border: 1px solid var(--border, #eee);
+        border-radius: 10px;
+    }
+
+    .month-kpi-val {
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1.1;
+        margin-bottom: 4px;
+    }
+
+    .month-kpi-lbl {
+        font-size: 10px;
+        color: #888;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    /* ═══ INVENTORY SECTION ════════════════════════════════════ */
+    /* Original warm mocha brown gradient — preserved exactly */
+    .inv-section {
+        background: linear-gradient(135deg, #382500, #4A3320);
+        border-radius: 14px;
+        padding: 26px;
+        border: 1px solid rgba(245,230,211,0.25);
+        box-shadow: 0 4px 20px rgba(245,230,211,0.08);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .inv-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(212,175,55,0.5), transparent);
+        }
+
+    .inv-header {
+        margin-bottom: 22px;
+    }
+
+    .inv-title {
+        font-family: 'Playfair Display', serif;
+        font-size: 16px;
+        font-weight: 700;
+        color: #2ecc71;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        font-size: 13px;
+    }
+
+    /* Metal sub-labels */
+    .metal-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        margin-bottom: 9px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .metal-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+    }
+
+    /* inv row layout */
+    .inv-row {
+        display: grid;
+        grid-template-columns: 1fr 28px 1fr 28px 1fr;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    @@media(max-width:768px) {
+        .inv-row {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .inv-op {
+            display: none !important;
+        }
+    }
+
+    .inv-card {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 10px;
+        padding: 14px;
+        text-align: center;
+    }
+
+    .inv-val {
+        font-size: 20px;
+        font-weight: 800;
+        line-height: 1.1;
+        margin-bottom: 4px;
+    }
+
+    .inv-lbl {
+        font-size: 10px;
+        color: rgba(255,255,255,0.45);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    .inv-sub {
+        font-size: 10px;
+        color: rgba(255,255,255,0.25);
+        margin-top: 3px;
+    }
+
+    .inv-op {
+        color: rgba(255,255,255,0.2);
+        font-size: 22px;
+        font-weight: 300;
+        text-align: center;
+    }
+
+    /* progress bar */
+    .pbar-wrap {
+        background: rgba(0,0,0,0.35);
+        border-radius: 20px;
+        height: 7px;
+        margin: 7px 0 3px;
+        overflow: hidden;
+    }
+
+    .pbar-fill {
+        height: 100%;
+        border-radius: 20px;
+        transition: width 0.8s ease;
+    }
+
+    /* value summary */
+    .val-summary {
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        gap: 10px;
+    }
+
+    @@media(max-width:600px) {
+        .val-summary {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    .val-card {
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.07);
+        border-radius: 9px;
+        padding: 13px 16px;
+    }
+
+    .val-num {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 3px;
+    }
+
+    .val-lbl {
+        font-size: 10px;
+        color: rgba(255,255,255,0.35);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    .inv-divider {
+        height: 1px;
+        background: rgba(255,255,255,0.08);
+        margin: 18px 0;
+    }
+
+    /* month picker */
+    .month-picker-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .month-picker-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: #f39c12;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .month-picker-form {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .inv-select {
+        background: rgba(0,0,0,0.3);
+        border: 1px solid rgba(255,255,255,0.15);
+        color: #f39c12;
+        border-radius: 6px;
+        padding: 4px 9px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        outline: none;
+        font-family: 'DM Sans', sans-serif;
+    }
+
+    .sel-badge {
+        font-size: 11px;
+        color: rgba(255,255,255,0.35);
+        font-style: italic;
+    }
+
+    /* monthly columns */
+    .month-cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    @@media(max-width:700px) {
+        .month-cols {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .month-metal-card {
+        background: rgba(0,0,0,0.2);
+        border-radius: 10px;
+        padding: 16px;
+        border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .mm-grid {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr auto 1fr;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    @@media(max-width:480px) {
+        .mm-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .mm-op {
+            display: none !important;
+        }
+    }
+
+    .mm-item {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 7px;
+        padding: 9px;
+        text-align: center;
+    }
+
+    .mm-val {
+        font-size: 14px;
+        font-weight: 800;
+        margin-bottom: 2px;
+    }
+
+    .mm-lbl {
+        font-size: 9px;
+        color: rgba(255,255,255,0.35);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    .mm-op {
+        color: rgba(255,255,255,0.18);
+        font-size: 15px;
+        text-align: center;
+    }
+
+    .mm-amounts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    /* ═══ CHARTS ═══════════════════════════════════════════════ */
+    .charts-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    @@media(max-width:768px) {
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .chart-card {
+        background: var(--panel,#fff);
+        border: 1px solid var(--border,#eee);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .chart-head {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border,#eee);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .chart-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-dark,#1a1a2e);
+    }
+
+        .chart-title i {
+            margin-right: 7px;
+        }
+
+    .chart-body {
+        padding: 16px;
+        height: 250px;
+        position: relative;
+    }
+
+        .chart-body canvas {
+            position: absolute !important;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            bottom: 16px;
+            width: calc(100% - 32px) !important;
+            height: calc(100% - 32px) !important;
+        }
+
+    .no-data {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: #888;
+        font-size: 12px;
+        gap: 8px;
+    }
+
+        .no-data i {
+            font-size: 28px;
+            opacity: 0.2;
+        }
+
+    /* toggle */
+    .toggle-group {
+        display: flex;
+        gap: 3px;
+        background: rgba(128,128,128,0.08);
+        border-radius: 8px;
+        padding: 3px;
+    }
+
+    .tgl-btn {
+        padding: 4px 12px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        color: #888;
+        font-family: 'DM Sans',sans-serif;
+        letter-spacing: 0.3px;
+        transition: all 0.15s;
+    }
+
+        .tgl-btn.act-gold {
+            background: var(--gold,#d4af37) !important;
+            color: #1a1a2e !important;
+        }
+
+        .tgl-btn.act-blue {
+            background: #4a9eff !important;
+            color: #fff !important;
+        }
+
+    /* ═══ TABLES ════════════════════════════════════════════════ */
+    .tables-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+
+    @@media(max-width:768px) {
+        .tables-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .recent-card {
+        background: var(--panel,#fff);
+        border: 1px solid var(--border,#eee);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .recent-head {
+        padding: 13px 18px;
+        border-bottom: 1px solid var(--border,#eee);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .recent-head-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-dark,#1a1a2e);
+    }
+
+        .recent-head-title i {
+            margin-right: 7px;
+        }
+
+    .btn-view {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        padding: 4px 12px;
+        border-radius: 100px;
+        background: rgba(212,175,55,0.1);
+        color: var(--gold,#d4af37);
+        border: 1px solid rgba(212,175,55,0.25);
+        text-decoration: none;
+        transition: all 0.15s;
+        text-transform: uppercase;
+    }
+
+        .btn-view:hover {
+            background: rgba(212,175,55,0.2);
+            color: var(--gold,#d4af37);
+        }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+    }
+
+        .data-table thead th {
+            padding: 9px 14px;
+            text-align: left;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #888;
+            background: rgba(128,128,128,0.05);
+            border-bottom: 1px solid var(--border,#eee);
+        }
+
+        .data-table tbody td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border,#eee);
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tbody tr:hover td {
+            background: rgba(212,175,55,0.04);
+        }
+
+    .id-badge {
+        font-weight: 700;
+        font-size: 11px;
+        font-family: monospace;
+    }
+
+    .item-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 100px;
+        font-size: 10px;
+        font-weight: 600;
+        background: rgba(212,175,55,0.1);
+        color: var(--gold,#d4af37);
+        border: 1px solid rgba(212,175,55,0.2);
+    }
+
+    .empty-row td {
+        text-align: center;
+        padding: 28px;
+        color: #888;
+        font-size: 12px;
+    }
+
+    /* ═══ RESPONSIVE ════════════════════════════════════════════ */
+    @@media(max-width:640px) {
+        .dash-hero {
+            padding: 22px 16px 18px;
+        }
+
+        .dash-body {
+            padding: 18px 14px 40px;
+        }
+
+        .inv-section {
+            padding: 18px;
+        }
+    }
+
+    /* ═══ FADE-IN ═══════════════════════════════════════════════ */
+    .fade-up {
+        opacity: 0;
+        transform: translateY(14px);
+        animation: fuAnim 0.45s ease forwards;
+    }
+
+        .fade-up:nth-child(1) {
+            animation-delay: 0.04s;
+        }
+
+        .fade-up:nth-child(2) {
+            animation-delay: 0.09s;
+        }
+
+        .fade-up:nth-child(3) {
+            animation-delay: 0.14s;
+        }
+
+        .fade-up:nth-child(4) {
+            animation-delay: 0.19s;
+        }
+
+    .reveal {
+        opacity: 0;
+        transform: translateY(10px);
+        animation: fuAnim 0.45s ease 0.08s forwards;
+    }
+
+    @@keyframes fuAnim {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+<div id="dash-root">
+
+    <!-- ══════════ HERO HEADER ══════════ -->
+    <div class="dash-hero">
+        <div class="hero-inner">
+            <div>
+                <div class="hero-eyebrow"><i class="fas fa-tachometer-alt me-1"></i> Control Panel</div>
+                <div class="hero-title display-font">Aurum <span>Gold</span> Traders</div>
+                <div class="hero-date"><i class="far fa-calendar me-1"></i>@DateTime.Now.ToString("dddd, dd MMMM yyyy")</div>
+            </div>
+            <div class="live-badge"><span class="live-dot"></span> Live Data</div>
+        </div>
+    </div>
+
+    <div class="dash-body">
+
+        <!-- ══ ALL-TIME KPIs ══ -->
+        <div class="section-gap">
+            <div class="section-label"><i class="fas fa-infinity me-2" style="color:var(--gold,#d4af37)"></i>All-Time Overview</div>
+            <div class="kpi-grid">
+                <div class="kpi-card gold fade-up">
+                    <div class="kpi-icon"><i class="fas fa-shopping-cart"></i></div>
+                    <div class="kpi-value" style="color:var(--gold,#d4af37)">@ViewBag.TotalBuy</div>
+                    <div class="kpi-label">Total Purchases</div>
+                </div>
+                <div class="kpi-card blue fade-up">
+                    <div class="kpi-icon"><i class="fas fa-rupee-sign"></i></div>
+                    <div class="kpi-value" style="color:#4a9eff">₹@string.Format("{0:N0}", ViewBag.BuyAmount)</div>
+                    <div class="kpi-label">Total Buy Amount</div>
+                </div>
+                <div class="kpi-card green fade-up">
+                    <div class="kpi-icon"><i class="fas fa-shopping-bag"></i></div>
+                    <div class="kpi-value" style="color:#2ecc71">@ViewBag.TotalSale</div>
+                    <div class="kpi-label">Total Sales</div>
+                </div>
+                <div class="kpi-card red fade-up">
+                    <div class="kpi-icon"><i class="fas fa-hand-holding-usd"></i></div>
+                    <div class="kpi-value" style="color:#e74c3c">₹@string.Format("{0:N0}", ViewBag.SaleAmount)</div>
+                    <div class="kpi-label">Total Sale Amount</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ THIS MONTH ══ -->
+        <div class="section-gap reveal">
+            <div class="month-strip">
+                <div class="month-strip-head">
+                    <div class="month-strip-title"><i class="fas fa-calendar-alt me-2"></i>@monthName — This Month</div>
+                </div>
+                <div class="month-grid">
+                    <div class="month-kpi">
+                        <div class="month-kpi-val" style="color:var(--gold,#d4af37)">@ViewBag.ThisMonthBuyCount</div>
+                        <div class="month-kpi-lbl">Purchases</div>
+                    </div>
+                    <div class="month-kpi">
+                        <div class="month-kpi-val" style="color:#4a9eff">₹@string.Format("{0:N0}", ViewBag.ThisMonthBuyAmount)</div>
+                        <div class="month-kpi-lbl">Buy Amount</div>
+                    </div>
+                    <div class="month-kpi">
+                        <div class="month-kpi-val" style="color:#2ecc71">@ViewBag.ThisMonthSaleCount</div>
+                        <div class="month-kpi-lbl">Sales</div>
+                    </div>
+                    <div class="month-kpi">
+                        <div class="month-kpi-val" style="color:#e74c3c">₹@string.Format("{0:N0}", ViewBag.ThisMonthSaleAmount)</div>
+                        <div class="month-kpi-lbl">Sale Amount</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ INVENTORY ══ -->
+        <div class="section-gap reveal">
+            <div class="section-label"><i class="fas fa-boxes me-2" style="color:var(--gold,#d4af37)"></i>Inventory — Stock Balance</div>
+            <div class="inv-section">
+
+                <!-- GOLD ALL TIME -->
+                <div class="metal-label" style="color:#d4af37">
+                    <span class="metal-dot" style="background:#d4af37"></span> Gold — All Time
+                </div>
+                <div class="inv-row">
+                    <div class="inv-card">
+                        <div class="inv-val" style="color:#d4af37">@inv.GoldPurchasedGrams.ToString("F2")g</div>
+                        <div class="inv-lbl">Gold Purchased</div>
+                        <div class="inv-sub">
+                            @inv.TotalGoldBuyRecords records</div>
+                    </div>
+                    <div class="inv-op">−</div>
+                    <div class="inv-card">
+                        <div class="inv-val" style="color:#e74c3c">@inv.GoldSoldGrams.ToString("F2")g</div>
+                        <div class="inv-lbl">Gold Sold</div>
+                            <div class="inv-sub">@inv.TotalGoldSaleRecords records</div>
+                    </div>
+                    <div class="inv-op">=</div>
+                    <div class="inv-card">
+                        <div class="inv-val" style="color:@(inv.GoldBalanceGrams >= 0 ? "#2ecc71" : "#e74c3c")">@inv.GoldBalanceGrams.ToString("F2")g</div>
+                        <div class="inv-lbl">Gold Stock Balance</div>
+                        <div class="pbar-wrap">
+                            <div class="pbar-fill" style="width:@goldSoldPct.ToString("F0")%;background:@(goldSoldPct < 70 ? "#2ecc71" : goldSoldPct < 90 ? "#f39c12" : "#e74c3c")"></div>
+                        </div>
+                        <div class="inv-sub">@goldSoldPct.ToString("F0")% of stock sold</div>
+                    </div>
+                </div>
+
+                <!-- SILVER ALL TIME -->
+                <div class="metal-label" style="color:#c0c0c0; margin-top:16px">
+                    <span class="metal-dot" style="background:#c0c0c0"></span> Silver — All Time
+                </div>
+                <div class="inv-row">
+                    <div class="inv-card">
+                        <div class="inv-val" style="color:#c0c0c0">@inv.SilverPurchasedGrams.ToString("F2")g</div>
+                        <div class="inv-lbl">Silver Purchased</div>
+                        <div class="inv-sub">@inv.TotalSilverBuyRecords records</div>
+                    </div>
+                    <div class="inv-op">−</div>
+                    <div class="inv-card">
+                        <div class="inv-val" style="color:#e74c3c">@inv.SilverSoldGrams.ToString("F2")g</div>
+                        <div class="inv-lbl">Silver Sold</div>
+                        <div class="inv-sub">@inv.TotalSilverSaleRecords records</div>
+                    </div>
+                    <div class="inv-op">=</div>
+                    <div class="inv-card">
+                        <div class="inv-val" style="color:@(inv.SilverBalanceGrams >= 0 ? "#2ecc71" : "#e74c3c")">@inv.SilverBalanceGrams.ToString("F2")g</div>
+                        <div class="inv-lbl">Silver Stock Balance</div>
+                        <div class="pbar-wrap">
+                            <div class="pbar-fill" style="width:@silverSoldPct.ToString("F0")%;background:@(silverSoldPct < 70 ? "#2ecc71" : silverSoldPct < 90 ? "#f39c12" : "#e74c3c")"></div>
+                        </div>
+                        <div class="inv-sub">@silverSoldPct.ToString("F0")% of stock sold</div>
+                    </div>
+                </div>
+
+                <!-- VALUE SUMMARY -->
+                <div class="inv-divider"></div>
+                <div class="val-summary">
+                    <div class="val-card">
+                        <div class="val-num" style="color:#d4af37">₹@inv.TotalBuyValue.ToString("N0")</div>
+                        <div class="val-lbl">Total Buy Value</div>
+                    </div>
+                    <div class="val-card">
+                        <div class="val-num" style="color:#4a9eff">₹@inv.TotalSaleValue.ToString("N0")</div>
+                        <div class="val-lbl">Total Sale Value</div>
+                    </div>
+                    <div class="val-card">
+                        <div class="val-num" style="color:@(isProfit ? "#2ecc71" : "#e74c3c")">@(isProfit ? "+" : "")₹@inv.ProfitLoss.ToString("N0")</div>
+                        <div class="val-lbl">@(isProfit ? "Profit / Gain" : "Loss")</div>
+                    </div>
+                </div>
+
+                <!-- MONTHLY BREAKDOWN -->
+                <div class="inv-divider"></div>
+                <div class="month-picker-row">
+                    <div class="month-picker-label"><i class="fas fa-calendar-alt"></i> Monthly Metal Breakdown</div>
+                    <form method="get" class="month-picker-form">
+                        <select name="invMonth" onchange="this.form.submit()" class="inv-select">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                var mName = new DateTime(selYear, m, 1).ToString("MMM");
+                                <option value="@m" selected="@(m == selMonth ? "selected" : null)">@mName</option>
+                            }
+                        </select>
+                        <select name="invYear" onchange="this.form.submit()" class="inv-select">
+                            @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 2; y--)
+                            {
+                                <option value="@y" selected="@(y == selYear ? "selected" : null)">@y</option>
+                            }
+                        </select>
+                        <span class="sel-badge">@selMonthName</span>
+                    </form>
+                </div>
+
+                <div class="month-cols">
+                    <!-- MONTHLY GOLD -->
+                    <div class="month-metal-card">
+                        <div class="metal-label" style="color:#d4af37;margin-bottom:10px">
+                            <span class="metal-dot" style="background:#d4af37;width:6px;height:6px"></span> Gold
+                        </div>
+                        <div class="mm-grid">
+                            <div class="mm-item"><div class="mm-val" style="color:#d4af37">@mm.GoldPurchasedGrams.ToString("F2")g</div><div class="mm-lbl">Purchased</div></div>
+                            <div class="mm-op">−</div>
+                            <div class="mm-item"><div class="mm-val" style="color:#e74c3c">@mm.GoldSoldGrams.ToString("F2")g</div><div class="mm-lbl">Sold</div></div>
+                            <div class="mm-op">=</div>
+                            <div class="mm-item"><div class="mm-val" style="color:@(mm.GoldBalanceGrams >= 0 ? "#2ecc71" : "#e74c3c")">@mm.GoldBalanceGrams.ToString("F2")g</div><div class="mm-lbl">Balance</div></div>
+                        </div>
+                        <div class="mm-amounts">
+                            <div class="mm-item"><div class="mm-val" style="color:#d4af37;font-size:13px">₹@mm.GoldBuyAmount.ToString("N0")</div><div class="mm-lbl">Buy Amt</div></div>
+                            <div class="mm-item"><div class="mm-val" style="color:#4a9eff;font-size:13px">₹@mm.GoldSaleAmount.ToString("N0")</div><div class="mm-lbl">Sale Amt</div></div>
+                        </div>
+                    </div>
+                    <!-- MONTHLY SILVER -->
+                    <div class="month-metal-card">
+                        <div class="metal-label" style="color:#c0c0c0;margin-bottom:10px">
+                            <span class="metal-dot" style="background:#c0c0c0;width:6px;height:6px"></span> Silver
+                        </div>
+                        <div class="mm-grid">
+                            <div class="mm-item"><div class="mm-val" style="color:#c0c0c0">@mm.SilverPurchasedGrams.ToString("F2")g</div><div class="mm-lbl">Purchased</div></div>
+                            <div class="mm-op">−</div>
+                            <div class="mm-item"><div class="mm-val" style="color:#e74c3c">@mm.SilverSoldGrams.ToString("F2")g</div><div class="mm-lbl">Sold</div></div>
+                            <div class="mm-op">=</div>
+                            <div class="mm-item"><div class="mm-val" style="color:@(mm.SilverBalanceGrams >= 0 ? "#2ecc71" : "#e74c3c")">@mm.SilverBalanceGrams.ToString("F2")g</div><div class="mm-lbl">Balance</div></div>
+                        </div>
+                        <div class="mm-amounts">
+                            <div class="mm-item"><div class="mm-val" style="color:#c0c0c0;font-size:13px">₹@mm.SilverBuyAmount.ToString("N0")</div><div class="mm-lbl">Buy Amt</div></div>
+                            <div class="mm-item"><div class="mm-val" style="color:#4a9eff;font-size:13px">₹@mm.SilverSaleAmount.ToString("N0")</div><div class="mm-lbl">Sale Amt</div></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- END inv-section -->
+        </div>
+
+        <!-- ══ CHARTS ══ -->
+        <div class="section-gap reveal">
+            <div class="section-label"><i class="fas fa-chart-bar me-2" style="color:#4a9eff"></i>Analytics — Last 6 Months</div>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-head">
+                        <div class="chart-title"><i class="fas fa-chart-bar" style="color:var(--gold,#d4af37)"></i>Monthly Sales</div>
+                        <div class="toggle-group">
+                            <button class="tgl-btn act-gold" id="btnSaleAmt" onclick="setSaleMode('amount')">₹ Amount</button>
+                            <button class="tgl-btn" id="btnSaleCnt" onclick="setSaleMode('count')">Count</button>
+                        </div>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="saleChart"></canvas>
+                        <div id="noSaleData" class="no-data" style="display:none"><i class="fas fa-chart-bar"></i>No sales data yet</div>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-head">
+                        <div class="chart-title"><i class="fas fa-chart-line" style="color:#4a9eff"></i>Monthly Purchases</div>
+                        <div class="toggle-group">
+                            <button class="tgl-btn act-blue" id="btnBuyAmt" onclick="setBuyMode('amount')">₹ Amount</button>
+                            <button class="tgl-btn" id="btnBuyCnt" onclick="setBuyMode('count')">Count</button>
+                        </div>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="buyChart"></canvas>
+                        <div id="noBuyData" class="no-data" style="display:none"><i class="fas fa-chart-line"></i>No purchase data yet</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ RECENT TRANSACTIONS ══ -->
+        <div class="section-gap reveal">
+            <div class="section-label"><i class="fas fa-history me-2" style="color:#2ecc71"></i>Recent Transactions</div>
+            <div class="tables-grid">
+                <div class="recent-card">
+                    <div class="recent-head">
+                        <div class="recent-head-title"><i class="fas fa-shopping-cart" style="color:var(--gold,#d4af37)"></i>Recent Purchases</div>
+                        <a href="/Buy/List" class="btn-view">View All</a>
+                    </div>
+                    <div style="overflow-x:auto">
+                        <table class="data-table">
+                            <thead><tr><th>ID</th><th>Date</th><th>Name</th><th>Item</th><th>Total</th></tr></thead>
+                            <tbody>
+                                @if (ViewBag.RecentBuys != null)
+                                {
+                                    foreach (var b in ViewBag.RecentBuys)
+                                    {
+                                        <tr>
+                                            <td><span class="id-badge" style="color:var(--gold,#d4af37)">@b.RecordId</span></td>
+                                            <td style="color:#888">@b.Date.ToString("dd-MM-yy")</td>
+                                            <td>@b.FullName</td>
+                                            <td><span class="item-badge">@b.Item</span></td>
+                                            <td style="font-weight:600">₹@string.Format("{0:N0}", BuyRecordHelper.GetGrandTotal(b))</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr class="empty-row"><td colspan="5">No records yet</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="recent-card">
+                    <div class="recent-head">
+                        <div class="recent-head-title"><i class="fas fa-shopping-bag" style="color:#2ecc71"></i>Recent Sales</div>
+                        <a href="/Sale/List" class="btn-view" style="color:#2ecc71;background:rgba(46,204,113,0.1);border-color:rgba(46,204,113,0.25)">View All</a>
+                    </div>
+                    <div style="overflow-x:auto">
+                        <table class="data-table">
+                            <thead><tr><th>ID</th><th>Date</th><th>Customer</th><th>Item</th><th>Total</th></tr></thead>
+                            <tbody>
+                                @if (ViewBag.RecentSales != null)
+                                {
+                                    foreach (var s in ViewBag.RecentSales)
+                                    {
+                                        <tr>
+                                            <td><span class="id-badge" style="color:#2ecc71">@s.SaleId</span></td>
+                                            <td style="color:#888">@s.Date.ToString("dd-MM-yy")</td>
+                                            <td>@s.CustomerName</td>
+                                            <td>@s.ItemDescription</td>
+                                            <td style="font-weight:600">₹@string.Format("{0:N0}", s.GrandTotal)</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr class="empty-row"><td colspan="5">No records yet</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- END dash-body -->
+</div><!-- END dash-root -->
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script>
+        const saleLabels  = @Html.Raw(ViewBag.MonthlySaleLabels ?? "[]");
+        const saleAmounts = @Html.Raw(ViewBag.MonthlySaleAmounts ?? "[]");
+        const saleCounts  = @Html.Raw(ViewBag.MonthlySaleCounts ?? "[]");
+        const buyLabels   = @Html.Raw(ViewBag.MonthlyBuyLabels ?? "[]");
+        const buyAmounts  = @Html.Raw(ViewBag.MonthlyBuyAmounts ?? "[]");
+        const buyCounts   = @Html.Raw(ViewBag.MonthlyBuyCounts ?? "[]");
+
+        Chart.defaults.color = '#888';
+        Chart.defaults.font.family = "'DM Sans', inherit";
+        Chart.defaults.font.size = 11;
+
+        function makeOpts(isCurrency, color) {
+        return {
+        responsive: false, maintainAspectRatio: false,
+        animation: { duration: 350 },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+        legend: { display: false },
+        tooltip: {
+        backgroundColor: 'rgba(15,15,30,0.95)',
+        borderColor: color, borderWidth: 1, padding: 10,
+        callbacks: {
+        label: ctx => isCurrency
+        ? ' ₹' + Number(ctx.parsed.y).toLocaleString('en-IN')
+        : ' ' + ctx.parsed.y + ' records'
+        }
+        }
+        },
+        scales: {
+        x: { grid:{display:false}, ticks:{color:'#777',maxRotation:0}, border:{display:false} },
+        y: {
+        grid:{color:'rgba(255,255,255,0.04)',drawBorder:false},
+        border:{display:false},
+        ticks:{color:'#777',callback:v=>isCurrency?(v>=100000?'₹'+(v/100000).toFixed(1)+'L':v>=1000?'₹'+(v/1000).toFixed(0)+'k':'₹'+v):v},
+        beginAtZero:true
+        }
+        }
+        };
+        }
+
+        function makeDS(data, color) {
+        return {
+        data, borderWidth: 0, borderRadius: 6, borderSkipped: false,
+        backgroundColor: data.map((_, i) => i === data.length - 1 ? color : color + '33'),
+        hoverBackgroundColor: color
+        };
+        }
+
+        let saleChart = null, buyChart = null;
+
+        function buildSaleChart(mode) {
+        const cv = document.getElementById('saleChart');
+        if (!saleLabels.length) { cv.style.display='none'; document.getElementById('noSaleData').style.display='flex'; return; }
+        if (saleChart) { saleChart.destroy(); saleChart = null; }
+        saleChart = new Chart(cv, { type:'bar', data:{labels:saleLabels,datasets:[makeDS(mode==='amount'?saleAmounts:saleCounts,'#d4af37')]}, options:makeOpts(mode==='amount','#d4af37') });
+        }
+
+        function buildBuyChart(mode) {
+        const cv = document.getElementById('buyChart');
+        if (!buyLabels.length) { cv.style.display='none'; document.getElementById('noBuyData').style.display='flex'; return; }
+        if (buyChart) { buyChart.destroy(); buyChart = null; }
+        buyChart = new Chart(cv, { type:'bar', data:{labels:buyLabels,datasets:[makeDS(mode==='amount'?buyAmounts:buyCounts,'#4a9eff')]}, options:makeOpts(mode==='amount','#4a9eff') });
+        }
+
+        function setSaleMode(m) {
+        buildSaleChart(m);
+        const a = m==='amount';
+        document.getElementById('btnSaleAmt').className = 'tgl-btn ' + (a?'act-gold':'');
+        document.getElementById('btnSaleCnt').className = 'tgl-btn ' + (!a?'act-gold':'');
+        }
+
+        function setBuyMode(m) {
+        buildBuyChart(m);
+        const a = m==='amount';
+        document.getElementById('btnBuyAmt').className = 'tgl-btn ' + (a?'act-blue':'');
+        document.getElementById('btnBuyCnt').className = 'tgl-btn ' + (!a?'act-blue':'');
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+        buildSaleChart('amount');
+        buildBuyChart('amount');
+        });
+    </script>
+}

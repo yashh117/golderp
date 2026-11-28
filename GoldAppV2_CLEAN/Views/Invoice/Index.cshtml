@@ -1,0 +1,207 @@
+@model List<GoldAppV2.Models.InvoiceRecord>
+@{
+    ViewData["Title"] = "Invoice List";
+}
+
+@if (Model.Any())
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <div class="stat-card stat-gold">
+                <div class="stat-icon"><i class="fas fa-file-invoice"></i></div>
+                <div class="stat-value">@Model.Count</div>
+                <div class="stat-label">Total Invoices</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-blue">
+                <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+                <div class="stat-value">₹@string.Format("{0:N0}", Model.Sum(i => i.SubTotal))</div>
+                <div class="stat-label">Sub Total</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-red">
+                <div class="stat-icon"><i class="fas fa-percent"></i></div>
+                <div class="stat-value">₹@string.Format("{0:N0}", Model.Sum(i => i.GSTAmount))</div>
+                <div class="stat-label">Total GST</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-green">
+                <div class="stat-icon"><i class="fas fa-hand-holding-usd"></i></div>
+                <div class="stat-value">₹@string.Format("{0:N0}", Model.Sum(i => i.GrandTotal))</div>
+                <div class="stat-label">Grand Total</div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Delete confirmation modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#fff3cd;border-bottom:1px solid #ffc107">
+                <h5 class="modal-title" style="color:#856404">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Delete Invoice
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete invoice <strong id="deleteInvId"></strong>?</p>
+                <p class="text-danger mb-0" style="font-size:13px">
+                    <i class="fas fa-info-circle me-1"></i>
+                    The invoice will be soft-deleted. The linked sale record will remain unchanged.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="post" style="margin:0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i>Yes, Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search bar -->
+<div class="d-flex gap-2 mb-3 align-items-center">
+    <form method="get" class="d-flex gap-2 flex-grow-1">
+        <input type="text" name="search" value="@ViewBag.Search"
+               class="form-control" placeholder="Search by invoice ID, customer name or mobile…" />
+        <button type="submit" class="btn btn-gold"><i class="fas fa-search me-1"></i>Search</button>
+        @if (!string.IsNullOrEmpty(ViewBag.Search as string))
+        {
+            <a href="/Invoice/Index" class="btn btn-outline-gold">Clear</a>
+        }
+    </form>
+</div>
+
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Invoice ID</th>
+                    <th>Sale ID</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Mobile</th>
+                    <th>Items</th>
+                    <th>Sub Total</th>
+                    <th>GST</th>
+                    <th>Grand Total</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2 d-block opacity-25"></i>
+                            No invoices yet. Go to the Sales List and click "Create Invoice".
+                        </td>
+                    </tr>
+                }
+                @foreach (var inv in Model)
+                {
+                    @* Count articles from ArticlesJson *@
+                    int artCount = 1;
+                    string itemSummary = inv.ItemDescription ?? "—";
+                    if (!string.IsNullOrWhiteSpace(inv.ArticlesJson))
+                    {
+                        try
+                        {
+                            var doc = System.Text.Json.JsonDocument.Parse(inv.ArticlesJson);
+                            artCount = doc.RootElement.GetArrayLength();
+                            if (artCount == 1)
+                            {
+                                var first = doc.RootElement[0];
+                                itemSummary = first.TryGetProperty("desc", out var dd)
+                                    ? dd.GetString() ?? "—" : "—";
+                            }
+                            else
+                                itemSummary = artCount + " articles";
+                        }
+                        catch { }
+                    }
+
+                    <tr>
+                        <td><strong class="text-gold">@inv.InvoiceId</strong></td>
+                        <td><span class="badge badge-blue">@inv.SaleId</span></td>
+                        <td>@inv.InvoiceDate.ToString("dd-MM-yyyy")</td>
+                        <td>
+                            <div style="font-weight:600">@inv.CustomerName</div>
+                            @if (!string.IsNullOrEmpty(inv.State))
+                            {
+                                <div style="font-size:11px;color:var(--text-muted)">
+                                    @inv.State @(!string.IsNullOrEmpty(inv.StateCode) ? "(" + inv.StateCode + ")" : "")
+                                </div>
+                            }
+                        </td>
+                        <td>@inv.CustomerMobile</td>
+                        <td>
+                            <span title="@inv.ItemDescription">@itemSummary</span>
+                            @if (artCount > 1)
+                            {
+                                <span class="badge badge-gold ms-1" style="font-size:10px">@artCount</span>
+                            }
+                        </td>
+                        <td>₹@string.Format("{0:N2}", inv.SubTotal)</td>
+                        <td>
+                            ₹@string.Format("{0:N2}", inv.GSTAmount)
+                            <span class="badge badge-gold" style="font-size:10px">@inv.GSTPercent%</span>
+                        </td>
+                        <td><strong>₹@string.Format("{0:N2}", inv.GrandTotal)</strong></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a href="/Invoice/View/@inv.Id"
+                                       class="btn btn-blue btn-sm" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="/Invoice/Print/@inv.Id"
+                                       target="_blank"
+                                       class="btn btn-outline-gold btn-sm" title="Print / PDF">
+                                    <i class="fas fa-print"></i>
+                                </a>
+                                <button type="button"
+                                        class="btn btn-sm"
+                                        style="background:var(--red-pale);color:var(--red);border:1px solid var(--red)"
+                                        title="Delete"
+                                        onclick="confirmDelete(@inv.Id, '@inv.InvoiceId')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.Any())
+            {
+                <tfoot>
+                    <tr style="background:linear-gradient(180deg,#FFF8E6,#FFF3D0)">
+                        <td colspan="6"><strong>TOTALS</strong></td>
+                        <td><strong>₹@string.Format("{0:N2}", Model.Sum(i => i.SubTotal))</strong></td>
+                        <td><strong>₹@string.Format("{0:N2}", Model.Sum(i => i.GSTAmount))</strong></td>
+                        <td><strong style="color:var(--gold)">₹@string.Format("{0:N2}", Model.Sum(i => i.GrandTotal))</strong></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmDelete(id, invoiceId) {
+            document.getElementById('deleteInvId').textContent = invoiceId;
+            document.getElementById('deleteForm').action = '/Invoice/Delete/' + id;
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+    </script>
+}

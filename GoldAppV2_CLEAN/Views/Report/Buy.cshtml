@@ -1,0 +1,287 @@
+@model List<GoldAppV2.Models.BuyRecord>
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Buy Report";
+
+    string ResolveItem(GoldAppV2.Models.BuyRecord b)
+    {
+        if (!string.IsNullOrEmpty(b.ArticlesJson))
+        {
+            try
+            {
+                var arts = JsonSerializer.Deserialize<JsonElement[]>(b.ArticlesJson);
+                if (arts != null && arts.Length == 1)
+                {
+                    try { return arts[0].GetProperty("itemType").GetString() ?? b.Item ?? "—"; } catch { }
+                    try { return arts[0].GetProperty("item").GetString() ?? b.Item ?? "—"; } catch { }
+                }
+                if (arts != null && arts.Length > 1)
+                {
+                    var types = arts.Select(a =>
+                    {
+                        try { return a.GetProperty("itemType").GetString(); } catch { }
+                        try { return a.GetProperty("item").GetString(); } catch { }
+                        return null;
+                    }).Where(t => !string.IsNullOrEmpty(t)).Distinct();
+                    return string.Join(" / ", types!);
+                }
+            }
+            catch { }
+        }
+        return b.Item ?? "—";
+    }
+
+    string ResolveCarat(GoldAppV2.Models.BuyRecord b)
+    {
+        if (!string.IsNullOrEmpty(b.ArticlesJson))
+        {
+            try
+            {
+                var arts = JsonSerializer.Deserialize<JsonElement[]>(b.ArticlesJson);
+                if (arts != null && arts.Length == 1)
+                    try { return arts[0].GetProperty("karat").GetString() ?? b.Carat ?? "—"; } catch { }
+                if (arts != null && arts.Length > 1) return "Multi";
+            }
+            catch { }
+        }
+        return b.Carat ?? "—";
+    }
+
+    string ResolveHSN(GoldAppV2.Models.BuyRecord b)
+    {
+        if (!string.IsNullOrEmpty(b.ArticlesJson))
+        {
+            try
+            {
+                var arts = JsonSerializer.Deserialize<JsonElement[]>(b.ArticlesJson);
+                if (arts != null && arts.Length == 1)
+                    try { return arts[0].GetProperty("hsn").GetString() ?? b.HSNCode ?? "—"; } catch { }
+                if (arts != null && arts.Length > 1) return "Multi";
+            }
+            catch { }
+        }
+        return b.HSNCode ?? "—";
+    }
+
+    string ResolveRate(GoldAppV2.Models.BuyRecord b)
+    {
+        if (!string.IsNullOrEmpty(b.ArticlesJson))
+        {
+            try
+            {
+                var arts = JsonSerializer.Deserialize<JsonElement[]>(b.ArticlesJson);
+                if (arts != null && arts.Length == 1)
+                    try { return "₹" + arts[0].GetProperty("rate").GetDecimal().ToString("N2"); } catch { }
+                if (arts != null && arts.Length > 1) return "Multi";
+            }
+            catch { }
+        }
+        return b.Rate > 0 ? "₹" + b.Rate.ToString("N2") : "—";
+    }
+
+    decimal ResolveWeight(GoldAppV2.Models.BuyRecord b)
+    {
+        if (!string.IsNullOrEmpty(b.ArticlesJson))
+        {
+            try
+            {
+                var arts = JsonSerializer.Deserialize<JsonElement[]>(b.ArticlesJson);
+                if (arts != null && arts.Length > 0)
+                    return arts.Sum(a =>
+                    {
+                        try { return a.GetProperty("netWeight").GetDecimal(); } catch { }
+                        try { return a.GetProperty("net").GetDecimal(); } catch { }
+                        return 0m;
+                    });
+            }
+            catch { }
+        }
+        return b.QuantityInGrams;
+    }
+
+    decimal ResolveTotal(GoldAppV2.Models.BuyRecord b)
+    {
+        if (!string.IsNullOrEmpty(b.ArticlesJson))
+        {
+            try
+            {
+                var arts = JsonSerializer.Deserialize<JsonElement[]>(b.ArticlesJson);
+                if (arts != null && arts.Length > 0)
+                    return arts.Sum(a =>
+                    {
+                        try { return a.GetProperty("total").GetDecimal(); } catch { return 0m; }
+                    });
+            }
+            catch { }
+        }
+        return b.Total;
+    }
+
+    decimal statWeight = Model.Sum(b => ResolveWeight(b));
+    decimal statTotal = Model.Sum(b => ResolveTotal(b));
+    decimal statAvg = Model.Any() ? statTotal / Model.Count : 0;
+
+    string qFrom = ViewBag.From ?? "";
+    string qTo = ViewBag.To ?? "";
+    string qItem = ViewBag.Item ?? "";
+    string qSearch = ViewBag.Search ?? "";
+}
+
+<div class="page-header">
+    <h2><i class="fas fa-chart-bar me-2" style="color:var(--gold)"></i>Buy Report</h2>
+</div>
+
+<!-- ══ FILTERS ══ -->
+<div class="panel mb-3">
+    <div class="panel-body">
+        <form method="get" action="/Report/Buy" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label">From Date</label>
+                <input type="date" name="from" value="@qFrom" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">To Date</label>
+                <input type="date" name="to" value="@qTo" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Item</label>
+                <select name="item" class="form-select">
+                    <option value="">All Items</option>
+                    <option value="Gold" selected="@(qItem == "Gold" ? "selected" : null)">Gold</option>
+                    <option value="Silver" selected="@(qItem == "Silver" ? "selected" : null)">Silver</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" value="@qSearch"
+                       class="form-control" placeholder="Name, Record ID, Mobile…" />
+            </div>
+            <div class="col-md-3 d-flex gap-2 mt-auto">
+                <button type="submit" class="btn btn-gold w-100">
+                    <i class="fas fa-filter me-1"></i>Filter
+                </button>
+                <a href="/Report/Buy" class="btn btn-outline-gold">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ══ STAT CARDS ══ -->
+@if (Model.Any())
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <div class="stat-card stat-gold">
+                <div class="stat-icon"><i class="fas fa-list"></i></div>
+                <div class="stat-value">@Model.Count</div>
+                <div class="stat-label">Total Records</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-blue">
+                <div class="stat-icon"><i class="fas fa-weight"></i></div>
+                <div class="stat-value">@statWeight.ToString("N3") g</div>
+                <div class="stat-label">Total Net Weight</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-green">
+                <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+                <div class="stat-value">₹@statTotal.ToString("N0")</div>
+                <div class="stat-label">Total Amount</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-red">
+                <div class="stat-icon"><i class="fas fa-calculator"></i></div>
+                <div class="stat-value">₹@statAvg.ToString("N0")</div>
+                <div class="stat-label">Avg per Record</div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ══ TABLE ══ -->
+<div class="panel">
+    <div class="panel-header d-flex justify-content-between align-items-center">
+        <span>
+            Results
+            @if (!string.IsNullOrEmpty(qFrom) || !string.IsNullOrEmpty(qTo))
+            {
+                <small class="text-muted ms-2">
+                    @(string.IsNullOrEmpty(qFrom) ? "—" : qFrom)
+                    &nbsp;to&nbsp;
+                    @(string.IsNullOrEmpty(qTo) ? "—" : qTo)
+                </small>
+            }
+        </span>
+        @if (Model.Any())
+        {
+            <a href="/Report/ExportBuyCSV?from=@qFrom&to=@qTo&item=@qItem&search=@qSearch"
+               class="btn btn-gold btn-sm">
+                <i class="fas fa-download me-1"></i>Export CSV
+            </a>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Record ID</th>
+                    <th>Date</th>
+                    <th>Name</th>
+                    <th>Mobile</th>
+                    <th>Item</th>
+                    <th>HSN</th>
+                    <th>Carat</th>
+                    <th>Net Wt (g)</th>
+                    <th>Rate</th>
+                    <th>Total (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="11" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2 d-block opacity-25"></i>
+                            No records found. Adjust filters and try again.
+                        </td>
+                    </tr>
+                }
+                @{
+                    int sno = 1;
+                }
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td class="text-muted">@(sno++)</td>
+                        <td><strong>@b.RecordId</strong></td>
+                        <td>@b.Date.ToString("dd-MM-yyyy")</td>
+                        <td>@b.FullName</td>
+                        <td>@b.Mobile</td>
+                        <td><span class="badge badge-gold">@ResolveItem(b)</span></td>
+                        <td><small>@ResolveHSN(b)</small></td>
+                        <td>@ResolveCarat(b)</td>
+                        <td>@ResolveWeight(b).ToString("N3")</td>
+                        <td>@ResolveRate(b)</td>
+                        <td><strong>@ResolveTotal(b).ToString("N2")</strong></td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.Any())
+            {
+                <tfoot>
+                    <tr class="fw-bold">
+                        <td colspan="8">TOTAL &nbsp;<small class="fw-normal text-muted">(@Model.Count records)</small></td>
+                        <td>@statWeight.ToString("N3") g</td>
+                        <td></td>
+                        <td>₹@statTotal.ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>

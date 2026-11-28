@@ -1,0 +1,142 @@
+@model GoldAppV2.Models.CreateUserViewModel
+@{ ViewData["Title"] = "Create New User"; }
+
+<div class="page-header">
+    <h2><i class="fas fa-user-plus me-2" style="color:var(--gold)"></i>Create New User</h2>
+    <a href="/User/Index" class="btn btn-outline-gold"><i class="fas fa-arrow-left me-2"></i>Back</a>
+</div>
+
+<div class="record-bar mb-0">Fill in the details below to create a new login account</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-panel">
+        <div class="panel-body">
+
+            <div class="section-label">Account Details</div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Username <span class="req">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-user"></i></span>
+                        <input asp-for="Username" class="form-control" placeholder="e.g. pgbuser3"
+                               autocomplete="off" style="text-transform:lowercase"
+                               oninput="this.value=this.value.toLowerCase().replace(/\s/g,'')" required />
+                    </div>
+                    <span asp-validation-for="Username" class="text-danger" style="font-size:11px"></span>
+                    <div style="font-size:10px;color:#888;margin-top:3px">Lowercase letters, numbers only. No spaces.</div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Password <span class="req">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                        <input asp-for="Password" type="password" class="form-control"
+                               placeholder="Min 6 characters" autocomplete="new-password"
+                               id="pwd" required />
+                        <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('pwd','eyePwd')">
+                            <i class="fas fa-eye" id="eyePwd"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger" style="font-size:11px"></span>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Confirm Password <span class="req">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                        <input asp-for="ConfirmPassword" type="password" class="form-control"
+                               placeholder="Re-enter password" autocomplete="new-password"
+                               id="cpwd" required />
+                        <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('cpwd','eyeCpwd')">
+                            <i class="fas fa-eye" id="eyeCpwd"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="text-danger" style="font-size:11px"></span>
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+            <div class="section-label">Personal Details</div>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Full Name <span class="req">*</span></label>
+                    <input asp-for="FullName" class="form-control" placeholder="Employee full name" required />
+                    <span asp-validation-for="FullName" class="text-danger" style="font-size:11px"></span>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Role <span class="req">*</span></label>
+                    <select asp-for="Role" class="form-select">
+                        <option value="Staff">Staff</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Mobile</label>
+                    <input asp-for="Mobile" class="form-control" placeholder="Mobile number" maxlength="15" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Email</label>
+                    <input asp-for="Email" type="email" class="form-control" placeholder="Email address" />
+                </div>
+            </div>
+
+            <!-- Password Strength Indicator -->
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <div id="pwdStrengthWrap" style="display:none">
+                        <div style="font-size:11px;color:#888;margin-bottom:4px">Password strength:</div>
+                        <div style="height:6px;background:#f0f0f0;border-radius:10px;overflow:hidden">
+                            <div id="pwdStrengthBar" style="height:100%;border-radius:10px;transition:all .3s;width:0%"></div>
+                        </div>
+                        <div id="pwdStrengthLabel" style="font-size:11px;margin-top:3px"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="/User/Index" class="btn btn-outline-gold">Cancel</a>
+                <button type="submit" class="btn btn-gold">
+                    <i class="fas fa-user-plus me-2"></i>Create User
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+function togglePwd(inputId, iconId) {
+    const inp  = document.getElementById(inputId);
+    const icon = document.getElementById(iconId);
+    if (inp.type === 'password') { inp.type = 'text';     icon.className = 'fas fa-eye-slash'; }
+    else                         { inp.type = 'password'; icon.className = 'fas fa-eye'; }
+}
+
+document.getElementById('pwd').addEventListener('input', function() {
+    const pw = this.value;
+    const wrap = document.getElementById('pwdStrengthWrap');
+    const bar  = document.getElementById('pwdStrengthBar');
+    const lbl  = document.getElementById('pwdStrengthLabel');
+    if (!pw) { wrap.style.display='none'; return; }
+    wrap.style.display = 'block';
+    let score = 0;
+    if (pw.length >= 6)  score++;
+    if (pw.length >= 10) score++;
+    if (/[A-Z]/.test(pw))          score++;
+    if (/[0-9]/.test(pw))          score++;
+    const levels = [
+        { pct:'20%', color:'#e74c3c', text:'Very Weak' },
+        { pct:'40%', color:'#e67e22', text:'Weak' },
+        { pct:'60%', color:'#f1c40f', text:'Fair' },
+        { pct:'80%', color:'#2ecc71', text:'Strong' },
+        { pct:'100%',color:'#27ae60', text:'Very Strong' },
+    ];
+    const lvl = levels[Math.min(score-1, 4)] || levels[0];
+    bar.style.width = lvl.pct;
+    bar.style.background = lvl.color;
+    lbl.textContent = lvl.text;
+    lbl.style.color = lvl.color;
+});
+</script>
+}

@@ -1,0 +1,297 @@
+/* ============================================
+   AURUM GOLD TRADERS - TAX INVOICE STYLESHEET
+   Separated from Invoice.html
+   ============================================ */
+
+/* Page Layout */
+body {
+    background-color: #444;
+    padding: 0 10px;
+    margin: 0;
+    min-width: fit-content;
+    font-family: 'Liberation Sans', Arial, sans-serif;
+}
+
+.page-container {
+    margin: 10px auto;
+    width: fit-content;
+}
+
+.page {
+    overflow: hidden;
+    position: relative;
+    background-color: white;
+}
+
+/* ============================================
+   INVOICE STYLES
+   ============================================ */
+
+.invoice-wrapper {
+    width: 900px;
+    margin: 20px auto;
+    background: white;
+    border: 2px solid #000;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+}
+
+/* Header */
+.inv-header-title {
+    font-size: 13px;
+    font-weight: bold;
+    padding: 10px 15px 4px;
+    border-bottom: 1px solid #000;
+}
+
+.inv-company-row {
+    display: flex;
+    border-bottom: 1px solid #000;
+}
+
+.inv-company-left {
+    flex: 1;
+    padding: 8px 15px;
+    border-right: 1px solid #000;
+}
+
+.inv-company-name {
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.inv-company-addr {
+    font-size: 11px;
+    line-height: 1.6;
+    color: #000;
+}
+
+.inv-meta-right {
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+}
+
+.inv-meta-row {
+    display: flex;
+    border-bottom: 1px solid #ccc;
+    min-height: 22px;
+}
+
+    .inv-meta-row:last-child {
+        border-bottom: none;
+    }
+
+.inv-meta-cell {
+    flex: 1;
+    padding: 3px 8px;
+    font-size: 11px;
+    border-right: 1px solid #ccc;
+}
+
+    .inv-meta-cell:last-child {
+        border-right: none;
+    }
+
+    .inv-meta-cell strong {
+        font-weight: bold;
+    }
+
+/* Buyer / Consignee */
+.inv-buyer-row {
+    display: flex;
+    border-bottom: 1px solid #000;
+    min-height: 120px;
+}
+
+.inv-buyer-left {
+    flex: 1;
+    padding: 8px 15px;
+    border-right: 1px solid #ccc;
+}
+
+.inv-buyer-right {
+    width: 320px;
+    padding: 8px;
+}
+
+.inv-section-label {
+    font-size: 11px;
+    color: #000;
+    margin-bottom: 4px;
+}
+
+.inv-buyer-name {
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 3px;
+}
+
+/* Items Table */
+.inv-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-bottom: 2px solid #000;
+}
+
+    .inv-items-table th {
+        background: #f5f5f5;
+        font-size: 11px;
+        font-weight: bold;
+        padding: 6px 8px;
+        border: 1px solid #ccc;
+        text-align: center;
+    }
+
+    .inv-items-table td {
+        font-size: 11px;
+        padding: 5px 8px;
+        border: 1px solid #ccc;
+        vertical-align: top;
+    }
+
+    .inv-items-table .item-name {
+        font-weight: bold;
+    }
+
+    .inv-items-table .amount-col {
+        text-align: right;
+        font-weight: normal;
+    }
+
+/* Tax rows (CGST/SGST) inside items table */
+.inv-tax-row td {
+    font-style: italic;
+    background: #fafafa;
+}
+
+.inv-total-row td {
+    font-weight: bold;
+    font-size: 11px;
+    background: #f0f0f0;
+    text-align: right;
+}
+
+/* Amount in words */
+.inv-words-section {
+    padding: 6px 15px;
+    border-bottom: 1px solid #ccc;
+}
+
+.inv-words-label {
+    font-size: 11px;
+    color: #000;
+}
+
+.inv-words-value {
+    font-size: 11px;
+    font-weight: bold;
+    margin-top: 2px;
+}
+
+/* HSN Tax Summary Table */
+.inv-hsn-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+}
+
+    .inv-hsn-table th {
+        font-weight: bold;
+        padding: 5px 8px;
+        border: 1px solid #ccc;
+        text-align: center;
+        background: #f5f5f5;
+    }
+
+    .inv-hsn-table td {
+        padding: 5px 8px;
+        border: 1px solid #ccc;
+        text-align: right;
+    }
+
+/* Declaration + Bank */
+.inv-bottom-row {
+    display: flex;
+    border-top: 1px solid #000;
+    min-height: 160px;
+}
+
+.inv-declaration {
+    flex: 1;
+    padding: 8px 15px;
+    border-right: 1px solid #ccc;
+    font-size: 11px;
+}
+
+.inv-bank-details {
+    width: 320px;
+    padding: 8px;
+    font-size: 11px;
+}
+
+    .inv-bank-details .bank-title {
+        font-weight: bold;
+        margin-bottom: 6px;
+    }
+
+.inv-bank-row {
+    display: flex;
+    margin-bottom: 3px;
+}
+
+.inv-bank-label {
+    width: 80px;
+}
+
+/* Signature */
+.inv-signature-row {
+    display: flex;
+    border-top: 2px solid #000;
+    min-height: 80px;
+}
+
+.inv-signature-left {
+    flex: 1;
+    padding: 10px 15px;
+    border-right: 1px solid #ccc;
+    font-size: 11px;
+}
+
+.inv-signature-right {
+    width: 320px;
+    padding: 10px;
+    text-align: center;
+    font-size: 11px;
+}
+
+    .inv-signature-right .company-name {
+        font-weight: bold;
+        margin-bottom: 40px;
+    }
+
+.inv-jurisdiction {
+    text-align: center;
+    padding: 6px;
+    border-top: 1px solid #ccc;
+    font-size: 11px;
+}
+
+/* Print */
+@media print {
+    body {
+        background: white;
+        padding: 0;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .invoice-wrapper {
+        border: 1px solid #000;
+        margin: 0;
+    }
+}

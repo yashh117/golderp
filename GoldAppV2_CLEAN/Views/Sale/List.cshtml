@@ -1,0 +1,254 @@
+@model List<GoldAppV2.Models.SaleRecord>
+@{
+    ViewData["Title"] = "Sales List";
+    var invoiceMap = ViewBag.InvoiceMap as Dictionary<int, int> ?? new();
+    var waUrl = TempData["WhatsAppUrl"] as string;
+    var waMobile = TempData["WhatsAppMobile"] as string;
+    var users = ViewBag.Users as List<GoldAppV2.Models.GoldUser> ?? new List<GoldAppV2.Models.GoldUser>();
+    int? selectedCreatedBy = ViewBag.CreatedBy as int?;
+    string selectedBranch = ViewBag.Branch as string ?? "";
+}
+
+<div class="page-header">
+    <h2><i class="fas fa-shopping-bag me-2" style="color:var(--gold)"></i>Sales Records</h2>
+    <a href="/Sale/Create" class="btn btn-gold"><i class="fas fa-plus me-2"></i>New Sale</a>
+</div>
+
+@* ── WhatsApp Popup ── *@
+@if (!string.IsNullOrEmpty(waUrl))
+{
+    <div class="modal fade show d-block" id="waModal" tabindex="-1" style="background:rgba(0,0,0,0.6)">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background:#1a1a2e;border:2px solid #25D366;border-radius:12px">
+                <div class="modal-header" style="border-color:#25D366">
+                    <h5 class="modal-title" style="color:#25D366">
+                        <i class="fab fa-whatsapp me-2"></i>Send WhatsApp Message
+                    </h5>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <div style="font-size:48px;margin-bottom:12px">📱</div>
+                    <p style="color:#eee;margin-bottom:4px">Sale saved successfully!</p>
+                    <p style="color:#aaa;font-size:13px">Send WhatsApp receipt to</p>
+                    <p style="color:#25D366;font-size:20px;font-weight:bold;margin-bottom:20px">@waMobile</p>
+                    <div class="d-flex gap-3 justify-content-center">
+                        <a href="@waUrl" target="_blank"
+                               class="btn btn-lg"
+                               style="background:#25D366;color:#fff;padding:12px 30px;border-radius:8px;font-weight:bold"
+                               onclick="closeWAModal()">
+                            <i class="fab fa-whatsapp me-2"></i>Send WhatsApp
+                        </a>
+                        <button onclick="closeWAModal()"
+                                class="btn btn-lg btn-outline-secondary"
+                                style="padding:12px 24px;border-radius:8px">
+                            Skip
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<form method="get" class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+    <input type="text" name="search" value="@ViewBag.Search" class="form-control"
+           placeholder="Search name, ID, mobile..." style="max-width:280px" />
+
+    <!-- ══ CREATED BY FILTER ══ -->
+    <select name="createdBy" class="form-select" style="max-width:180px">
+        <option value="">All Users</option>
+        @foreach (var u in users)
+        {
+            <option value="@u.UserId" selected="@(selectedCreatedBy == u.UserId ? "selected" : null)">@u.FullName</option>
+        }
+    </select>
+
+    <!-- ══ BRANCH FILTER ══ -->
+    <select name="branch" class="form-select" style="max-width:160px">
+        <option value="" selected="@(selectedBranch == "" ? "selected" : null)">All Branches</option>
+        <option value="A" selected="@(selectedBranch == "A" ? "selected" : null)">🏠 Branch A</option>
+        <option value="B" selected="@(selectedBranch == "B" ? "selected" : null)">🏢 Branch B</option>
+    </select>
+
+    <button type="submit" class="btn btn-blue"><i class="fas fa-search me-1"></i>Search</button>
+    <a href="/Sale/List" class="btn btn-outline-gold">Clear</a>
+</form>
+
+@if (Model.Any())
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <div class="stat-card stat-gold">
+                <div class="stat-icon"><i class="fas fa-list"></i></div>
+                <div class="stat-value">@Model.Count</div>
+                <div class="stat-label">Total Sales</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-blue">
+                <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+                <div class="stat-value">₹@string.Format("{0:N0}", Model.Sum(s => s.SubTotal))</div>
+                <div class="stat-label">Sub Total</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-red">
+                <div class="stat-icon"><i class="fas fa-percent"></i></div>
+                <div class="stat-value">₹@string.Format("{0:N0}", Model.Sum(s => s.GSTAmount))</div>
+                <div class="stat-label">Total GST</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card stat-green">
+                <div class="stat-icon"><i class="fas fa-hand-holding-usd"></i></div>
+                <div class="stat-value">₹@string.Format("{0:N0}", Model.Sum(s => s.GrandTotal))</div>
+                <div class="stat-label">Grand Total</div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Sale ID</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Mobile</th>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Rate</th>
+                    <th>GST%</th>
+                    <th>Tax Type</th>
+                    <th>Grand Total</th>
+                    <th>Created By</th>
+                    <th>Invoice</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="13" class="text-center text-muted py-4">
+                            <i class="fas fa-inbox fa-2x mb-2 d-block opacity-25"></i>No records found
+                        </td>
+                    </tr>
+                }
+                @foreach (var s in Model)
+                {
+                    bool hasInvoice = invoiceMap.ContainsKey(s.Id);
+                    int invId = hasInvoice ? invoiceMap[s.Id] : 0;
+                    <tr>
+                        <td><strong>@s.SaleId</strong></td>
+                        <td>@s.Date.ToString("dd-MM-yyyy")</td>
+                        <td>@s.CustomerName</td>
+                        <td>
+                            @s.Mobile
+                            @{
+                                string mob2 = s.Mobile.StartsWith("+")
+                                    ? s.Mobile.TrimStart('+')
+                                    : "91" + s.Mobile.TrimStart('0');
+                                string quickWa = $"https://wa.me/{mob2}";
+                            }
+                            <a href="@quickWa" target="_blank" title="Send WhatsApp"
+                                   style="color:#25D366;margin-left:6px">
+                                <i class="fab fa-whatsapp"></i>
+                            </a>
+                        </td>
+                        <td>@s.ItemDescription</td>
+                        <td>@s.Quantity @s.WeightUnit</td>
+                        <td>₹@string.Format("{0:N2}", s.Rate)</td>
+                        <td>
+                            <span class="badge badge-blue">@s.GSTPercent%</span>
+                        </td>
+                        <td>
+                            @if (s.TaxMode == "IGST")
+                            {
+                                <span class="badge"
+                                      style="background:rgba(41,128,185,.15);color:#1f6390;border:1px solid rgba(41,128,185,.3);font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700">
+                                    IGST @s.IGSTPercent%
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge"
+                                      style="background:rgba(230,126,34,.15);color:#c0610a;border:1px solid rgba(230,126,34,.3);font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700">
+                                    CGST @s.CGSTPercent% + SGST @s.SGSTPercent%
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <strong style="color:var(--gold);font-size:14px">
+                                ₹@string.Format("{0:N0}", s.GrandTotal)
+                            </strong>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrEmpty(s.CreatedByName))
+                            {
+                                <span class="badge" style="background:rgba(155,89,182,.15);color:#9b59b6;border:1px solid rgba(155,89,182,.3);font-size:10px;padding:3px 8px;border-radius:20px;font-weight:600">
+                                    <i class="fas fa-user me-1" style="font-size:9px"></i>@s.CreatedByName
+                                </span>
+                            }
+                            else
+                            {
+                                <span style="color:#ccc;font-size:12px">—</span>
+                            }
+                        </td>
+                        <td>
+                            @if (hasInvoice)
+                            {
+                                <a href="/Invoice/View/@invId" class="btn btn-blue btn-sm">
+                                    <i class="fas fa-file-invoice me-1"></i>View
+                                </a>
+                            }
+                            else
+                            {
+                                <a href="/Sale/CreateInvoice/@s.Id" class="btn btn-gold btn-sm"
+                                       onclick="return confirm('Create invoice for @s.SaleId?')">
+                                    <i class="fas fa-plus me-1"></i>Invoice
+                                </a>
+                            }
+                        </td>
+                        <td>
+                            <a href="/Sale/Edit/@s.Id" class="btn btn-outline-gold btn-sm"><i class="fas fa-edit"></i></a>
+                            <a href="/Sale/Delete/@s.Id" class="btn btn-danger btn-sm"
+                               onclick="return confirm('Delete this sale?')"><i class="fas fa-trash"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.Any())
+            {
+                var units = Model.Select(s => s.WeightUnit).Distinct().ToList();
+                string unitLabel = units.Count == 1 ? units[0] : "mixed";
+                <tfoot>
+                    <tr>
+                        <td colspan="5"><strong>TOTAL</strong></td>
+                        <td><strong>@string.Format("{0:N3}", Model.Sum(s => s.Quantity)) @unitLabel</strong></td>
+                        <td colspan="4"></td>
+                        <td>
+                            <strong style="color:var(--gold)">
+                                ₹@string.Format("{0:N0}", Model.Sum(s => s.GrandTotal))
+                            </strong>
+                        </td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function closeWAModal() {
+            document.getElementById('waModal')?.remove();
+        }
+        // Close on background click
+        document.getElementById('waModal')?.addEventListener('click', function(e) {
+            if (e.target === this) closeWAModal();
+        });
+    </script>
+}

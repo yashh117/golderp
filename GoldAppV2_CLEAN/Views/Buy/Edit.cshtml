@@ -1,0 +1,812 @@
+﻿@model GoldAppV2.Models.BuyRecord
+@{
+    ViewData["Title"] = "Edit Purchase";
+}
+
+<style>
+/* ── reuse same styles as Create ───────────────────── */
+.purchase-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 24px; gap: 16px; flex-wrap: wrap;
+}
+.purchase-title { font-size: 22px; font-weight: 700; color: var(--text-dark); margin: 0; }
+.purchase-date-wrap { display: flex; align-items: center; gap: 10px; }
+.purchase-date-wrap label { font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; text-transform: uppercase; letter-spacing: 0.5px; }
+.purchase-date-wrap input { width: 160px; }
+
+.section-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+.section-card-header { background: linear-gradient(90deg, #FFF8E6, #FFFDF7); border-bottom: 1px solid var(--border-soft); border-left: 4px solid var(--gold); padding: 13px 20px; font-size: 13px; font-weight: 700; color: var(--text-dark); display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.section-card-body { padding: 20px; }
+
+.articles-table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+.articles-table { width: 100%; min-width: 1250px; border-collapse: collapse; font-size: 12.5px; }
+.articles-table thead th { background: linear-gradient(180deg, #FFF8E6, #FFF3D0); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-mid); border-bottom: 2px solid var(--gold-border); padding: 10px 8px; white-space: nowrap; text-align: left; }
+.articles-table thead th:last-child { text-align: center; }
+.articles-table tbody td { padding: 7px 7px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+.articles-table tbody tr:last-child td { border-bottom: none; }
+.articles-table tbody tr:hover td { background: #FFFBF2; }
+.articles-table .form-control, .articles-table .form-select { padding: 5px 8px; font-size: 12px; min-width: 80px; }
+.articles-table .form-control[readonly] { background: var(--gold-pale); color: var(--gold); font-weight: 700; border-color: var(--gold-border); }
+.row-num { font-size: 11px; font-weight: 700; color: var(--text-light); text-align: center; width: 28px; }
+.btn-remove-row { width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--red-pale); color: var(--red); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; transition: all 0.15s; margin: auto; }
+.btn-remove-row:hover { background: var(--red); color: #fff; transform: scale(1.1); }
+.btn-remove-row:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn-add-article { display: flex; align-items: center; gap: 8px; padding: 10px 20px; background: transparent; border: 2px dashed var(--gold-border); border-radius: var(--radius); color: var(--gold); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; margin-top: 12px; width: 100%; justify-content: center; }
+.btn-add-article:hover { background: var(--gold-pale); border-color: var(--gold-mid); transform: translateY(-1px); }
+
+.grand-total-bar { background: linear-gradient(135deg, #0D2137, #1565A0); color: white; border-radius: var(--radius-lg); padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; box-shadow: 0 4px 20px rgba(21,101,160,0.3); margin-bottom: 20px; }
+.grand-total-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: 0.7; margin-bottom: 4px; }
+.grand-total-value { font-size: 32px; font-weight: 800; color: var(--gold-light); font-family: 'DM Serif Display', serif; letter-spacing: -0.5px; }
+.article-count-badge { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 6px 16px; font-size: 12px; font-weight: 600; }
+.payment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.purity-overridden { border-color: #e67e22 !important; background: #FFF8F0 !important; }
+.purity-auto       { border-color: var(--border) !important; }
+.total-cell-val { font-weight: 700; color: var(--gold); font-size: 13px; white-space: nowrap; }
+
+/* Doc cards */
+.live-cam-strip { border: 1.5px solid #d0d5dd; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.live-cam-header { background: #1a5276; color: #fff; padding: 10px 16px; font-size: 14px; font-weight: 600; display: flex; align-items: center; }
+.cam-badge { font-size: 12px; padding: 2px 10px; border-radius: 20px; font-weight: 600; }
+.cam-off { background: rgba(231,76,60,.85); }
+.cam-on  { background: rgba(39,174,96,.9); }
+.live-cam-body { background: #111; min-height: 200px; display: flex; align-items: center; justify-content: center; }
+.cam-placeholder { color: #666; text-align: center; font-size: 13px; padding: 30px; }
+.live-cam-actions { padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #f8f9fa; border-top: 1px solid #e9ecef; }
+.doc-card { border: 1.5px solid #d0d5dd; border-radius: 10px; overflow: hidden; background: #fff; height: 100%; }
+.doc-card.captured { border-color: #27ae60; }
+.doc-card-header { background: #1a5276; color: #fff; padding: 9px 14px; font-size: 13px; font-weight: 600; display: flex; align-items: center; }
+.doc-badge { margin-left: auto; font-size: 10px; padding: 2px 8px; border-radius: 20px; background: rgba(255,255,255,.18); font-weight: 600; }
+.doc-badge.ok { background: #27ae60; }
+.doc-preview { min-height: 150px; background: #f4f6f8; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.doc-preview img { max-width: 100%; max-height: 150px; border-radius: 4px; object-fit: contain; }
+.doc-placeholder { color: #c0c7d0; text-align: center; font-size: 12px; }
+/* Identity Proof: multiple images */
+.id-thumb-grid { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.id-thumb { position: relative; width: calc(50% - 3px); }
+.id-thumb img { width: 100%; height: 70px; object-fit: cover; display: block; border: 1px solid #d0d5dd; border-radius: 4px; }
+.id-thumb-del { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; padding: 0; line-height: 16px; font-size: 13px; border: none; border-radius: 50%; background: rgba(192,57,43,.9); color: #fff; cursor: pointer; }
+.id-thumb-num { position: absolute; bottom: 2px; left: 2px; padding: 0 4px; font-size: 9px; border-radius: 3px; background: rgba(0,0,0,.6); color: #fff; }
+.doc-actions { padding: 8px 10px; display: flex; gap: 6px; align-items: center; background: #fff; border-top: 1px solid #f0f0f0; }
+.btn-doc-upload, .btn-doc-cam { font-size: 12px; padding: 4px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap; border: 1.5px solid; background: transparent; }
+.btn-doc-upload { color: #1a5276; border-color: #1a5276; }
+.btn-doc-upload:hover { background: #1a5276; color: #fff; }
+.btn-doc-cam { color: #27ae60; border-color: #27ae60; }
+.btn-doc-cam:hover { background: #27ae60; color: #fff; }
+.btn-doc-clear { color: #e74c3c; border: 1.5px solid #e74c3c; background: transparent; font-size: 12px; padding: 4px 9px; border-radius: 5px; cursor: pointer; }
+.btn-doc-clear:hover { background: #e74c3c; color: #fff; }
+
+/* Signature */
+.sig-wrap { border: 1.5px solid #d0d5dd; border-radius: 10px; overflow: hidden; background: #fff; }
+.sig-toolbar { background: #f8f9fa; border-bottom: 1px solid #e9ecef; padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sig-toolbar-title { font-size: 13px; font-weight: 600; color: #333; }
+.sig-lbl { font-size: 12px; color: #777; }
+.sig-color-pick { width: 34px; height: 28px; border: 1.5px solid #ccc; border-radius: 4px; cursor: pointer; padding: 1px; }
+.sig-canvas-wrap { background: #fff; padding: 8px; cursor: crosshair; }
+#sigPad { width: 100%; height: 180px; display: block; touch-action: none; border: 1px dashed #e0e0e0; border-radius: 4px; background: #fefefe; }
+.sig-hint { text-align: center; font-size: 11px; color: #bbb; padding: 6px; background: #fafafa; border-top: 1px solid #f0f0f0; }
+
+/* Existing-doc preview strip */
+.existing-doc-strip { background: #f8f9fa; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+.existing-doc-strip .strip-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; margin-bottom: 10px; }
+.existing-doc-strip .doc-thumb { text-align: center; }
+.existing-doc-strip .doc-thumb img { width: 80px; height: 60px; object-fit: cover; border-radius: 6px; border: 2px solid #dee2e6; cursor: pointer; transition: border-color .15s; }
+.existing-doc-strip .doc-thumb img:hover { border-color: var(--gold); }
+.existing-doc-strip .doc-thumb span { display: block; font-size: 10px; color: #888; margin-top: 4px; }
+
+@@media (max-width: 768px) {
+    .grand-total-value { font-size: 24px; }
+    .purchase-date-wrap { width: 100%; }
+    .purchase-date-wrap input { width: 100%; }
+}
+</style>
+
+<form asp-action="Edit" method="post" id="purchaseForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="RecordId" />
+
+    <!-- Hidden fields for documents (new captures override existing) -->
+    <input type="hidden" id="photoBase64"    name="photoBase64" />
+    <!-- Identity proof holds several images — posted as a JSON array of kept paths + new captures -->
+    <input type="hidden" id="identityDocsJson" name="identityDocsJson" value="[]" />
+    <input type="hidden" id="jewelryBase64"  name="jewelryBase64" />
+    <input type="hidden" id="sigphotoBase64" name="sigPhotoBase64" />
+    <input type="hidden" id="othersBase64"   name="othersBase64" />
+    <input type="hidden" id="sigBase64"      name="signatureBase64" />
+    <!-- Articles JSON -->
+    <input type="hidden" id="articlesJson"   name="articlesJson" />
+
+    <!-- ── Header ─────────────────────────────────── -->
+    <div class="purchase-header">
+        <div>
+            <h2 class="purchase-title">
+                <i class="fas fa-edit me-2" style="color:var(--gold)"></i>Edit Purchase
+            </h2>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px">
+                Record ID: <strong style="color:var(--gold)">@Model.RecordId</strong>
+            </div>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <div class="purchase-date-wrap">
+                <label><i class="far fa-calendar-alt me-1"></i>Purchase Date</label>
+                <input asp-for="Date" type="date" class="form-control" />
+            </div>
+            <a href="/Buy/List" class="btn btn-outline-gold"><i class="fas fa-arrow-left me-2"></i>Back</a>
+        </div>
+    </div>
+
+    <!-- ── Customer Details ───────────────────────── -->
+    <div class="section-card">
+        <div class="section-card-header"><i class="fas fa-user"></i> Customer Details</div>
+        <div class="section-card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Full Name <span class="req">*</span></label>
+                    <input asp-for="FullName" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Mobile <span class="req">*</span></label>
+                    <input asp-for="Mobile" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Alternate Mobile</label>
+                    <input asp-for="AlternateMobile" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Address <span class="req">*</span></label>
+                    <input asp-for="Address" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">City</label>
+                    <input asp-for="City" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">State</label>
+                    <input asp-for="State" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">PAN</label>
+                    <input asp-for="PAN" class="form-control" placeholder="ABCDE1234F" maxlength="10" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Aadhaar No</label>
+                    <input asp-for="AadhaarNo" class="form-control" placeholder="12-digit Aadhaar" maxlength="12" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Remarks</label>
+                    <input asp-for="Remarks" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Articles ───────────────────────────────── -->
+    <div class="section-card">
+        <div class="section-card-header">
+            <i class="fas fa-gem"></i> Articles / Items
+            <span class="ms-auto" style="font-size:11px;font-weight:500;color:var(--text-muted);text-transform:none;letter-spacing:0">
+                Each row = one article. Grand total auto-calculated.
+            </span>
+        </div>
+        <div class="section-card-body pb-2">
+            <div class="articles-table-wrap">
+                <table class="articles-table" id="articlesTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Item Type</th>
+                            <th>HSN Code</th>
+                            <th>Gross Wt (g)</th>
+                            <th>Dust/Wax/Stones (g)</th>
+                            <th>Net Wt (g)</th>
+                            <th>Karat</th>
+                            <th>Purity %</th>
+                            <th>Rate (₹/g)</th>
+                            <th>Total (₹)</th>
+                            <th style="text-align:center">Del</th>
+                        </tr>
+                    </thead>
+                    <tbody id="articlesBody">
+                        <!-- rows injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" class="btn-add-article" onclick="addArticleRow()">
+                <i class="fas fa-plus-circle"></i> Add Article
+            </button>
+        </div>
+    </div>
+
+    <!-- ── Grand Total Bar ────────────────────────── -->
+    <div class="grand-total-bar">
+        <div>
+            <div class="grand-total-label">Grand Total</div>
+            <div class="grand-total-value" id="grandTotalDisplay">₹0.00</div>
+        </div>
+        <div>
+            <div class="grand-total-label">Total Net Weight</div>
+            <div class="grand-total-value" id="totalWeightDisplay"
+                 style="font-size:22px; color:#fff; font-family:inherit; font-weight:700;">0.000 g</div>
+        </div>
+        <div class="d-flex align-items-center">
+            <div class="article-count-badge" id="articleCountBadge">0 Article(s)</div>
+        </div>
+    </div>
+
+    <!-- ── Payment Details ────────────────────────── -->
+    <div class="section-card">
+        <div class="section-card-header"><i class="fas fa-credit-card"></i> Payment &amp; Banking Details</div>
+        <div class="section-card-body">
+            <div class="payment-grid">
+                <div>
+                    <label class="form-label">Payment Mode <span class="req">*</span></label>
+                    <select class="form-select" name="paymentMode" id="paymentMode" required
+                            onchange="toggleBankFields()"
+                            data-selected="@Model.PaymentMode">
+                        <option value="">-- Select Mode --</option>
+                        <option value="Cash">💵 Cash</option>
+                        <option value="UPI">📱 UPI</option>
+                        <option value="Bank Transfer">🏦 Bank Transfer</option>
+                        <option value="Cheque">📄 Cheque</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Bank Account No</label>
+                    <input type="text" class="form-control" name="bankAccount" id="bankAccount"
+                           value="@Model.BankAccount" placeholder="Account number" />
+                </div>
+                <div>
+                    <label class="form-label">IFSC Code</label>
+                    <input type="text" class="form-control" name="ifscCode" id="ifscCode"
+                           value="@Model.IFSCCode" placeholder="e.g. HDFC0001234" maxlength="11"
+                           style="text-transform:uppercase" />
+                </div>
+                <div>
+                    <label class="form-label">UPI / Cheque Ref No</label>
+                    <input type="text" class="form-control" name="upiRef" id="upiRef"
+                           value="@Model.UPIRef" placeholder="UPI ID or Cheque No" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Documents ──────────────────────────────── -->
+    <div class="section-card">
+        <div class="section-card-header"><i class="fas fa-camera"></i> Capture / Update Documents</div>
+        <div class="section-card-body">
+
+            <!-- Existing docs preview strip -->
+            @{
+                // Identity proofs are omitted here — the Identity Proof card below already
+                // lists every saved one and lets them be removed individually.
+                var existingDocs = new[]
+                {
+                    new { Path = Model.PhotoPath,     Label = "Photo ID"        },
+                    new { Path = Model.JewelryPath,   Label = "Jewelry Photo"   },
+                    new { Path = Model.SigPhotoPath,  Label = "Signature Photo" },
+                    new { Path = Model.SignaturePath, Label = "Drawn Signature" },
+                    new { Path = Model.OthersPath,    Label = "Others / Extra"  }
+                }.Where(d => !string.IsNullOrEmpty(d.Path)).ToArray();
+            }
+            @if (existingDocs.Any())
+            {
+                <div class="existing-doc-strip mb-3">
+                    <div class="strip-title"><i class="fas fa-images me-1"></i>Currently saved documents — capturing new ones below will replace them</div>
+                    <div class="row g-2">
+                        @foreach (var ed in existingDocs)
+                        {
+                            <div class="col-auto doc-thumb">
+                                <img src="@ed.Path" alt="@ed.Label"
+                                     onclick="openEditImg('@ed.Path')" title="Click to enlarge" />
+                                <span>@ed.Label</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Live Camera Strip -->
+            <div class="live-cam-strip mb-4">
+                <div class="live-cam-header">
+                    <i class="fas fa-video me-2"></i>Live Camera
+                    <span id="camStatus" class="cam-badge cam-off ms-2">&#9679; Off</span>
+                </div>
+                <div class="live-cam-body">
+                    <video id="liveVideo" autoplay playsinline
+                           style="display:none;width:100%;max-height:240px;border-radius:6px;object-fit:cover;"></video>
+                    <div id="camPlaceholder" class="cam-placeholder">
+                        <i class="fas fa-camera fa-3x mb-3 d-block" style="opacity:.3"></i>Camera is off
+                    </div>
+                </div>
+                <div class="live-cam-actions">
+                    <button type="button" class="btn btn-blue btn-sm"    onclick="startCam()"><i class="fas fa-video me-1"></i>Start</button>
+                    <button type="button" class="btn btn-success btn-sm" onclick="captureToTarget()"><i class="fas fa-camera me-1"></i>Capture</button>
+                    <button type="button" class="btn btn-danger btn-sm"  onclick="stopCam()"><i class="fas fa-stop me-1"></i>Stop</button>
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        <span style="font-size:13px;color:#555">Capture to:</span>
+                        <select id="camTarget" class="form-select form-select-sm" style="width:185px">
+                            <option value="photo">Photo ID</option>
+                            <option value="aadhaar">Identity Proof</option>
+                            <option value="jewelry">Jewelry Photo</option>
+                            <option value="sigphoto">Signature Photo</option>
+                            <option value="others">Others / Extra Doc</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5 Doc Cards — Identity Proof (Multi=true) accepts several images -->
+            <div class="row g-3 mb-3">
+                @foreach (var doc in new[] {
+                    new { Key="photo",    Label="Photo ID",        Icon="fa-user",      Wide=false, Multi=false },
+                    new { Key="aadhaar",  Label="Identity Proof",  Icon="fa-id-card",   Wide=false, Multi=true  },
+                    new { Key="jewelry",  Label="Jewelry Photo",   Icon="fa-gem",       Wide=false, Multi=false },
+                    new { Key="sigphoto", Label="Signature Photo", Icon="fa-signature", Wide=false, Multi=false },
+                    new { Key="others",   Label="Others / Extra",  Icon="fa-paperclip", Wide=true,  Multi=false }
+                })
+                {
+                    <div class="@(doc.Wide ? "col-12 col-lg-4" : "col-6 col-md-3")">
+                        <div class="doc-card" id="card-@doc.Key"
+                             style="@(doc.Key == "others" ? "border-style:dashed;" : "")">
+                            <div class="doc-card-header"
+                                 style="@(doc.Key == "others" ? "background:#5D6D7E;" : "")">
+                                <i class="fas @doc.Icon me-2"></i>@doc.Label
+                                <span class="doc-badge" id="status-@doc.Key">Empty</span>
+                            </div>
+                            <div class="doc-preview" id="@(doc.Key)Preview">
+                                <div class="doc-placeholder">
+                                    <i class="fas @doc.Icon fa-2x mb-2 d-block"></i>
+                                    @if (doc.Key == "others")
+                                    {
+                                        @:Any extra document — bank passbook, form, etc.
+                                    }
+                                    else if (doc.Multi)
+                                    {
+                                        @:No identity document — add up to 6
+                                    }
+                                    else
+                                    {
+                                        @:Not captured / upload to replace
+                                    }
+                                </div>
+                            </div>
+                            <div class="doc-actions">
+                                <label class="btn btn-doc-upload btn-sm">
+                                    <i class="fas fa-folder-open me-1"></i>@(doc.Multi ? "Add" : "Gallery")
+                                    <input type="file" accept="image/*" multiple="@doc.Multi" style="display:none"
+                                           onchange="uploadImg(this,'@doc.Key')" />
+                                </label>
+                                <label class="btn btn-doc-cam btn-sm">
+                                    <i class="fas fa-camera me-1"></i>Camera
+                                    <input type="file" accept="image/*" capture style="display:none"
+                                           onchange="uploadImg(this,'@doc.Key')" />
+                                </label>
+                                <button type="button" class="btn btn-doc-clear btn-sm ms-auto"
+                                        onclick="clearDoc('@doc.Key')"
+                                        title="@(doc.Multi ? "Remove all identity documents" : "Remove")"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Signature Pad -->
+            <div class="section-label mb-2" style="font-size:13px;font-weight:600;color:var(--text-mid)">Signature / Thumb Impression</div>
+            <div class="sig-wrap mb-3">
+                <div class="sig-toolbar">
+                    <span class="sig-toolbar-title"><i class="fas fa-pen-nib me-2"></i>Draw signature below</span>
+                    <div class="d-flex align-items-center gap-3 ms-auto flex-wrap">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="sig-lbl">Size</span>
+                            <input type="range" id="penSize" min="1" max="8" value="2" class="form-range" style="width:80px" />
+                            <span id="penSizeVal" class="sig-lbl">2px</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="sig-lbl">Color</span>
+                            <input type="color" id="penColor" value="#1a1610" class="sig-color-pick" />
+                        </div>
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearSig()">
+                            <i class="fas fa-eraser me-1"></i>Clear
+                        </button>
+                    </div>
+                </div>
+                <div class="sig-canvas-wrap">
+                    <canvas id="sigPad"></canvas>
+                </div>
+                <div class="sig-hint">Use mouse or finger to draw your signature — leave blank to keep existing</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Submit ──────────────────────────────────── -->
+    <div class="d-flex gap-2 justify-content-end mb-4">
+        <a href="/Buy/List" class="btn btn-outline-gold btn-lg">Cancel</a>
+        <button type="submit" class="btn btn-gold btn-lg" onclick="prepareSubmit()">
+            <i class="fas fa-save me-2"></i>Update Purchase
+        </button>
+    </div>
+</form>
+
+<!-- Lightbox for existing docs -->
+<div id="editImgModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;align-items:center;justify-content:center;" onclick="closeEditImg()">
+    <img id="editImgModalSrc" src="" style="max-width:90%;max-height:90%;border-radius:8px;" />
+</div>
+
+@section Scripts {
+<script>
+// ═══════════════════════════════════════════════════════
+// ARTICLES ENGINE  (identical to Create, pre-populated from model)
+// ═══════════════════════════════════════════════════════
+let articles = [];
+let rowId = 0;
+
+const KARAT_PURITY = {
+    '24': 99.9, '23': 95.83, '22': 91.67, '21': 87.5,
+    '20': 83.33, '18': 75.0, '14': 58.33, '10': 41.67,
+    '9':  37.5,  '8':  33.33
+};
+
+// Existing articles from server (Razor emits the JSON inline)
+var _existingArticles = @Html.Raw(
+    string.IsNullOrEmpty(Model.ArticlesJson) ? "[]" : Model.ArticlesJson
+);
+
+function addArticleRow() {
+    var id = ++rowId;
+    articles.push({
+        id, itemType: 'Gold', itemTypeCustom: '', hsn: '71081300',
+        gross: 0, dust: 0, net: 0, karat: '0',
+        purity: 0, purityOverridden: false, rate: 0, total: 0
+    });
+    renderRows();
+    setTimeout(function () {
+        var row = document.querySelector('tr[data-id="' + id + '"]');
+        if (row) row.querySelector('select').focus();
+    }, 50);
+}
+
+function removeRow(id) {
+    if (articles.length <= 1) return;
+    articles = articles.filter(function (a) { return a.id !== id; });
+    renderRows();
+    updateGrandTotal();
+}
+
+function renderRows() {
+    var tbody = document.getElementById('articlesBody');
+    tbody.innerHTML = '';
+    articles.forEach(function (a, idx) {
+        var tr = document.createElement('tr');
+        tr.setAttribute('data-id', a.id);
+        var isSilver = a.itemType === 'Silver';
+        var isOthers = a.itemType === 'Others';
+        var karatVal = (isSilver || isOthers) ? 'N/A' : a.karat;
+        var karatDis = (isSilver || isOthers) ? 'disabled' : '';
+
+        tr.innerHTML =
+            '<td class="row-num">' + (idx + 1) + '</td>' +
+            '<td>' +
+              '<select class="form-select" onchange="onItemType(' + a.id + ', this.value)">' +
+                '<option value="Gold"'   + (a.itemType==='Gold'   ?' selected':'') + '>Gold</option>' +
+                '<option value="Silver"' + (a.itemType==='Silver' ?' selected':'') + '>Silver</option>' +
+                '<option value="Others"' + (a.itemType==='Others' ?' selected':'') + '>Others</option>' +
+              '</select>' +
+              (isOthers ? '<input type="text" class="form-control mt-1" placeholder="Specify item..." value="' + (a.itemTypeCustom||'') + '" oninput="onItemTypeCustom(' + a.id + ', this.value)" style="font-size:11px"/>' : '') +
+            '</td>' +
+            '<td><input type="text" class="form-control hsn-input" value="' + (a.hsn||'') + '" placeholder="71081300" oninput="onHSN(' + a.id + ', this.value)" style="min-width:95px;"/></td>' +
+            '<td><input type="number" step="0.001" min="0" class="form-control" value="' + (a.gross||'') + '" placeholder="0.000" oninput="onGross(' + a.id + ', this.value)"/></td>' +
+            '<td><input type="number" step="0.001" min="0" class="form-control" value="' + (a.dust||'') + '"  placeholder="0.000" oninput="onDust('  + a.id + ', this.value)"/></td>' +
+            '<td><input type="text" class="form-control net-wt-input" readonly value="' + fmtW(a.net) + '" style="min-width:80px;"/></td>' +
+            '<td><input type="text" class="form-control karat-input" value="' + karatVal + '" placeholder="e.g. 22" ' + karatDis + ' oninput="onKarat(' + a.id + ', this.value)" style="min-width:60px;"/></td>' +
+            '<td><input type="number" step="0.01" min="0" max="100" class="form-control purity-input ' + (a.purityOverridden?'purity-overridden':'purity-auto') + '" value="' + a.purity + '" placeholder="91.67" oninput="onPurity(' + a.id + ', this.value)" title="' + (a.purityOverridden?'Manually overridden':'Auto from Karat') + '" style="min-width:75px;"/></td>' +
+            '<td><input type="number" step="0.01" min="0" class="form-control" value="' + (a.rate||'') + '" placeholder="0.00" oninput="onRate(' + a.id + ', this.value)" style="min-width:85px;"/></td>' +
+            '<td><span class="total-cell-val">₹' + fmtM(a.total) + '</span></td>' +
+            '<td><button type="button" class="btn-remove-row" onclick="removeRow(' + a.id + ')" ' + (articles.length<=1?'disabled':'') + ' title="Remove row"><i class="fas fa-times"></i></button></td>';
+        tbody.appendChild(tr);
+    });
+    updateGrandTotal();
+}
+
+function getArticle(id) { return articles.find(function (a) { return a.id === id; }); }
+function calcNet(a)   { a.net   = Math.max(0, (parseFloat(a.gross)||0) - (parseFloat(a.dust)||0)); }
+function calcTotal(a) { a.total = a.net * (a.purity/100) * (parseFloat(a.rate)||0); }
+
+function updateRowDisplay(id) {
+    var a = getArticle(id);
+    if (!a) return;
+    var tr = document.querySelector('tr[data-id="' + id + '"]');
+    if (!tr) return;
+    var netInput = tr.querySelector('.net-wt-input');
+    if (netInput) netInput.value = fmtW(a.net);
+    var purityInput = tr.querySelector('.purity-input');
+    if (purityInput && document.activeElement !== purityInput) {
+        purityInput.value     = a.purity;
+        purityInput.className = 'form-control purity-input ' + (a.purityOverridden?'purity-overridden':'purity-auto');
+        purityInput.title     = a.purityOverridden ? 'Manually overridden' : 'Auto from Karat';
+    }
+    var totalSpan = tr.querySelector('.total-cell-val');
+    if (totalSpan) totalSpan.textContent = '₹' + fmtM(a.total);
+    updateGrandTotal();
+}
+
+function updateRowTotal(id) { var a = getArticle(id); if (!a) return; calcNet(a); calcTotal(a); updateRowDisplay(id); }
+
+function updateGrandTotal() {
+    var grand  = articles.reduce(function (s, a) { return s + (a.total||0); }, 0);
+    var weight = articles.reduce(function (s, a) { return s + (a.net  ||0); }, 0);
+    document.getElementById('grandTotalDisplay').textContent  = '₹' + fmtM(grand);
+    document.getElementById('totalWeightDisplay').textContent = fmtW(weight) + ' g';
+    document.getElementById('articleCountBadge').textContent  = articles.length + ' Article(s)';
+}
+
+function onItemType(id, val) {
+    var a = getArticle(id);
+    a.itemType = val;
+    if (val === 'Silver') { a.karat = 'N/A'; a.purity = 99.9; a.purityOverridden = false; }
+    else if (val === 'Others') { a.karat = 'N/A'; a.purity = 100; a.purityOverridden = true; }
+    else { if (a.karat === 'N/A') a.karat = '0'; if (!a.purityOverridden) a.purity = karatToPurity(a.karat); }
+    renderRows();
+}
+function onItemTypeCustom(id, val) { var a = getArticle(id); if (a) a.itemTypeCustom = val; }
+function onHSN(id, val)   { var a = getArticle(id); if (a) a.hsn = val; }
+function onGross(id, val) { var a = getArticle(id); if (!a) return; a.gross = parseFloat(val)||0; updateRowTotal(id); }
+function onDust(id, val)  { var a = getArticle(id); if (!a) return; a.dust  = parseFloat(val)||0; updateRowTotal(id); }
+function onKarat(id, val) {
+    var a = getArticle(id); if (!a) return;
+    a.karat = val;
+    if (!a.purityOverridden) a.purity = karatToPurity(val);
+    updateRowTotal(id);
+}
+function onPurity(id, val) {
+    var a = getArticle(id); if (!a) return;
+    var p = parseFloat(val); if (!isNaN(p)) { a.purity = p; a.purityOverridden = true; }
+    calcTotal(a); updateRowDisplay(id);
+}
+function onRate(id, val) { var a = getArticle(id); if (!a) return; a.rate = parseFloat(val)||0; updateRowTotal(id); }
+
+function karatToPurity(karat) {
+    var k = parseFloat(karat);
+    if (!isNaN(k) && k > 0) return parseFloat((k * 4.166).toFixed(2));
+    return KARAT_PURITY[karat] !== undefined ? KARAT_PURITY[karat] : 0;
+}
+function fmtW(v) { return (parseFloat(v)||0).toFixed(3); }
+function fmtM(v) { return (parseFloat(v)||0).toLocaleString('en-IN', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+
+function prepareSubmit() {
+    document.getElementById('articlesJson').value = JSON.stringify(articles);
+    document.getElementById('identityDocsJson').value = JSON.stringify(identityDocs);
+    saveSig();
+}
+
+// ═══════════════════════════════════════════════════════
+// DOCUMENT CAPTURE
+// ═══════════════════════════════════════════════════════
+var docMap = {
+    photo:    { prev:'photoPreview',    hid:'photoBase64',    icon:'fa-user',      card:'card-photo',    status:'status-photo'    },
+    jewelry:  { prev:'jewelryPreview',  hid:'jewelryBase64',  icon:'fa-gem',       card:'card-jewelry',  status:'status-jewelry'  },
+    sigphoto: { prev:'sigphotoPreview', hid:'sigphotoBase64', icon:'fa-signature', card:'card-sigphoto', status:'status-sigphoto' },
+    others:   { prev:'othersPreview',   hid:'othersBase64',   icon:'fa-paperclip', card:'card-others',   status:'status-others'   }
+};
+
+function setDocImage(target, dataUrl) {
+    // Identity proof accumulates images instead of replacing the single one
+    if (target === 'aadhaar') { addIdentityDoc(dataUrl); return; }
+    var m = docMap[target]; if (!m) return;
+    document.getElementById(m.prev).innerHTML = '<img src="' + dataUrl + '" alt="captured">';
+    document.getElementById(m.hid).value = dataUrl;
+    document.getElementById(m.card).classList.add('captured');
+    var s = document.getElementById(m.status); s.textContent = 'Updated'; s.classList.add('ok');
+}
+
+function clearDoc(target) {
+    if (target === 'aadhaar') { identityDocs = []; renderIdentityDocs(); return; }
+    var m = docMap[target]; if (!m) return;
+    document.getElementById(m.prev).innerHTML =
+        '<div class="doc-placeholder"><i class="fas ' + m.icon + ' fa-2x mb-2 d-block"></i>Not captured / upload to replace</div>';
+    document.getElementById(m.hid).value = '';
+    document.getElementById(m.card).classList.remove('captured');
+    var s = document.getElementById(m.status); s.textContent = 'Empty'; s.classList.remove('ok');
+}
+
+function uploadImg(input, target) {
+    // Identity proof allows picking several files at once
+    if (target === 'aadhaar') {
+        Array.prototype.forEach.call(input.files, function (f) {
+            var r = new FileReader();
+            r.onload = function (e) { addIdentityDoc(e.target.result); };
+            r.readAsDataURL(f);
+        });
+        input.value = '';
+        return;
+    }
+    var file = input.files[0]; if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) { setDocImage(target, e.target.result); };
+    reader.readAsDataURL(file);
+    input.value = '';
+}
+
+// ── Identity proof: multiple documents ────────────────
+// Seeded with the paths already saved for this record; new captures are data-URLs.
+var IDENTITY_MAX = 6;
+var identityDocs = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AadhaarPaths));
+
+function addIdentityDoc(src) {
+    if (identityDocs.length >= IDENTITY_MAX) {
+        alert('You can attach at most ' + IDENTITY_MAX + ' identity documents.');
+        return;
+    }
+    identityDocs.push(src);
+    renderIdentityDocs();
+}
+
+function removeIdentityDoc(index) {
+    identityDocs.splice(index, 1);
+    renderIdentityDocs();
+}
+
+function renderIdentityDocs() {
+    var prev   = document.getElementById('aadhaarPreview');
+    var card   = document.getElementById('card-aadhaar');
+    var status = document.getElementById('status-aadhaar');
+
+    if (identityDocs.length === 0) {
+        prev.innerHTML = '<div class="doc-placeholder"><i class="fas fa-id-card fa-2x mb-2 d-block"></i>' +
+            'No identity document — add up to ' + IDENTITY_MAX + '</div>';
+        card.classList.remove('captured');
+        status.textContent = 'Empty';
+        status.classList.remove('ok');
+    } else {
+        var html = '<div class="id-thumb-grid">';
+        identityDocs.forEach(function (src, i) {
+            html += '<div class="id-thumb">' +
+                '<img src="' + src + '" alt="Identity ' + (i + 1) + '" />' +
+                '<button type="button" class="id-thumb-del" title="Remove" onclick="removeIdentityDoc(' + i + ')">&times;</button>' +
+                '<span class="id-thumb-num">' + (i + 1) + '</span>' +
+                '</div>';
+        });
+        html += '</div>';
+        prev.innerHTML = html;
+        card.classList.add('captured');
+        status.textContent = identityDocs.length + ' / ' + IDENTITY_MAX;
+        status.classList.add('ok');
+    }
+
+    document.getElementById('identityDocsJson').value = JSON.stringify(identityDocs);
+}
+
+// ── Live Camera ───────────────────────────────────────
+var stream = null;
+function startCam() {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        .then(function (s) {
+            stream = s;
+            var v = document.getElementById('liveVideo');
+            v.srcObject = s; v.style.display = 'block';
+            document.getElementById('camPlaceholder').style.display = 'none';
+            var b = document.getElementById('camStatus');
+            b.textContent = '\u25CF Live'; b.className = 'cam-badge cam-on ms-2';
+        }).catch(function () { alert('Camera access denied.'); });
+}
+function stopCam() {
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    document.getElementById('liveVideo').style.display = 'none';
+    document.getElementById('camPlaceholder').style.display = '';
+    var b = document.getElementById('camStatus');
+    b.textContent = '\u25CF Off'; b.className = 'cam-badge cam-off ms-2';
+}
+function captureToTarget() {
+    var v = document.getElementById('liveVideo');
+    if (!stream) { alert('Start the camera first.'); return; }
+    var target = document.getElementById('camTarget').value;
+    var c = document.createElement('canvas');
+    c.width = v.videoWidth||640; c.height = v.videoHeight||480;
+    c.getContext('2d').drawImage(v, 0, 0);
+    setDocImage(target, c.toDataURL('image/jpeg', 0.92));
+}
+
+// ═══════════════════════════════════════════════════════
+// SIGNATURE PAD
+// ═══════════════════════════════════════════════════════
+(function () {
+    var canvas = document.getElementById('sigPad');
+    var ctx = canvas.getContext('2d');
+    var drawing = false;
+    var dpr = window.devicePixelRatio || 1;
+
+    function resize() {
+        var w = canvas.parentElement.clientWidth - 16;
+        canvas.width = w * dpr; canvas.height = 180 * dpr;
+        canvas.style.width = w + 'px'; canvas.style.height = '180px';
+        ctx.scale(dpr, dpr); applyStyle();
+    }
+    function applyStyle() {
+        ctx.strokeStyle = document.getElementById('penColor').value;
+        ctx.lineWidth   = parseInt(document.getElementById('penSize').value);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    }
+    function pos(e) {
+        var r = canvas.getBoundingClientRect();
+        var src = e.touches ? e.touches[0] : e;
+        return { x: src.clientX - r.left, y: src.clientY - r.top };
+    }
+    canvas.addEventListener('mousedown', function (e) { drawing=true; applyStyle(); var p=pos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); });
+    canvas.addEventListener('mousemove', function (e) { if (!drawing) return; var p=pos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); });
+    canvas.addEventListener('mouseup',    function () { drawing=false; });
+    canvas.addEventListener('mouseleave', function () { drawing=false; });
+    canvas.addEventListener('touchstart', function (e) { e.preventDefault(); drawing=true; applyStyle(); var p=pos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); }, {passive:false});
+    canvas.addEventListener('touchmove',  function (e) { e.preventDefault(); if (!drawing) return; var p=pos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); }, {passive:false});
+    canvas.addEventListener('touchend',   function () { drawing=false; });
+
+    document.getElementById('penSize').addEventListener('input', function () { document.getElementById('penSizeVal').textContent = this.value + 'px'; });
+    document.getElementById('penColor').addEventListener('change', applyStyle);
+
+    window.clearSig = function () { ctx.clearRect(0, 0, canvas.width/dpr, canvas.height/dpr); document.getElementById('sigBase64').value = ''; };
+    window.saveSig  = function () {
+        // Only save if something was drawn (canvas not blank)
+        var blank = !ctx.getImageData(0,0,canvas.width,canvas.height).data.some(function(v,i){ return i%4!==3 && v!==0; });
+        if (!blank) document.getElementById('sigBase64').value = canvas.toDataURL();
+    };
+    window.addEventListener('resize', resize);
+    resize();
+})();
+
+// ── Payment field toggle ──────────────────────────────
+function toggleBankFields() {
+    var mode = document.getElementById('paymentMode').value;
+    var isBankMode = (mode === 'Bank Transfer' || mode === 'Cheque');
+    var isUpiMode  = (mode === 'UPI');
+    document.getElementById('bankAccount').closest('div').style.opacity = isBankMode ? '1' : '0.4';
+    document.getElementById('ifscCode').closest('div').style.opacity    = isBankMode ? '1' : '0.4';
+    document.getElementById('upiRef').closest('div').style.opacity      = (isUpiMode||isBankMode) ? '1' : '0.4';
+}
+
+// ── Lightbox ──────────────────────────────────────────
+function openEditImg(s)  { document.getElementById('editImgModalSrc').src=s; document.getElementById('editImgModal').style.display='flex'; }
+function closeEditImg()  { document.getElementById('editImgModal').style.display='none'; }
+
+// ── Init ──────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    // Pre-populate articles from existing model data
+    if (_existingArticles && _existingArticles.length > 0) {
+        _existingArticles.forEach(function (a) {
+            articles.push({
+                id:               ++rowId,
+                itemType:         a.itemType         || 'Gold',
+                itemTypeCustom:   a.itemTypeCustom   || '',
+                hsn:              a.hsn              || '71081300',
+                gross:            parseFloat(a.gross) || 0,
+                dust:             parseFloat(a.dust)  || 0,
+                net:              parseFloat(a.net)   || 0,
+                karat:            a.karat            || '22',
+                purity:           parseFloat(a.purity) || 91.67,
+                purityOverridden: a.purityOverridden  || false,
+                rate:             parseFloat(a.rate)  || 0,
+                total:            parseFloat(a.total) || 0
+            });
+        });
+        renderRows();
+    } else {
+        // Fallback: create one row from legacy scalar fields
+        var legacyRate = @Model.Rate;
+        var legacyQty  = @Model.QuantityInGrams;
+        articles.push({
+            id: ++rowId, itemType: '@Model.Item', itemTypeCustom: '',
+            hsn: '@(Model.HSNCode ?? "71081300")', gross: legacyQty, dust: 0,
+            net: legacyQty, karat: '@(Model.Carat?.Replace("K","") ?? "22")',
+            purity: karatToPurity('@(Model.Carat?.Replace("K","") ?? "22")'),
+            purityOverridden: false, rate: legacyRate,
+            total: legacyRate * legacyQty
+        });
+        renderRows();
+    }
+    // Pre-select saved payment mode (avoids RZ1031 — no C# in <option> attributes)
+    var pmSel = document.getElementById('paymentMode');
+    if (pmSel && pmSel.dataset.selected) {
+        pmSel.value = pmSel.dataset.selected;
+    }
+    toggleBankFields();
+    renderIdentityDocs();
+});
+</script>
+}
