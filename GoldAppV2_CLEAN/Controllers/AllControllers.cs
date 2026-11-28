@@ -10,8 +10,6 @@ using System.Text;
 using System.IO;
 using System;
 using System.Collections.Generic;
-using System.Data;
-using System.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 
 namespace GoldAppV2.Controllers
@@ -804,90 +802,19 @@ namespace GoldAppV2.Controllers
     [Authorize]
     public class InvoiceController : Controller
     {
-        private readonly string _conn;
         private readonly GoldRepository _repo;
         private readonly IWebHostEnvironment _env;
 
-        public InvoiceController(IConfiguration config, GoldRepository repo, IWebHostEnvironment env)
+        public InvoiceController(GoldRepository repo, IWebHostEnvironment env)
         {
             _repo = repo;
             _env = env;
-            _conn = config.GetConnectionString("DefaultConnection")
-                 ?? config.GetSection("ConnectionStrings")
-                           .GetChildren()
-                           .FirstOrDefault()?.Value
-                 ?? throw new InvalidOperationException(
-                        "No SQL connection string found in appsettings.json.");
         }
-
-        // ── Reader helpers ────────────────────────────
-        private static bool HasColumn(SqlDataReader r, string col)
-        {
-            for (int i = 0; i < r.FieldCount; i++)
-                if (r.GetName(i).Equals(col, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            return false;
-        }
-
-        private static string? Col(SqlDataReader r, string c) => HasColumn(r, c) && !r.IsDBNull(r.GetOrdinal(c)) ? r.GetString(c) : null;
-        private static decimal ColDec(SqlDataReader r, string c, decimal d = 0) => HasColumn(r, c) && !r.IsDBNull(r.GetOrdinal(c)) ? r.GetDecimal(c) : d;
-        private static DateTime? ColDt(SqlDataReader r, string c) => HasColumn(r, c) && !r.IsDBNull(r.GetOrdinal(c)) ? r.GetDateTime(c) : null;
-
-        private InvoiceRecord MapReader(SqlDataReader r) => new InvoiceRecord
-        {
-            Id = r.GetInt32("Id"),
-            InvoiceId = r.GetString("InvoiceId"),
-            InvoiceDate = r.GetDateTime("InvoiceDate"),
-            CreatedAt = r.GetDateTime("CreatedAt"),
-            SaleId = Col(r, "SaleId") ?? "",
-
-            CustomerName = Col(r, "CustomerName"),
-            CustomerMobile = Col(r, "CustomerMobile"),
-            CustomerAddress = Col(r, "CustomerAddress"),
-            City = Col(r, "City"),
-            State = Col(r, "State"),
-            StateCode = Col(r, "StateCode"),
-            PinCode = Col(r, "PinCode"),
-            Email = Col(r, "Email"),
-            GSTIN = Col(r, "GSTIN"),
-            PAN = Col(r, "PAN"),
-            PaymentMode = Col(r, "PaymentMode"),
-
-            ItemDescription = Col(r, "ItemDescription"),
-            WeightUnit = Col(r, "WeightUnit") ?? "Grams",
-            Quantity = ColDec(r, "Quantity"),
-            Rate = ColDec(r, "Rate"),
-            MakingAmount = ColDec(r, "MakingAmount"),
-            HSNCode = Col(r, "HSNCode") ?? "71081300",
-
-            ArticlesJson = Col(r, "ArticlesJson"),
-
-            // Tax mode — falls back to GST_SGST for old rows
-            TaxMode = Col(r, "TaxMode") ?? "GST_SGST",
-
-            // GST / CGST / SGST
-            GSTPercent = ColDec(r, "GSTPercent", 1.5m),
-            CGSTPercent = ColDec(r, "CGSTPercent", 0.75m),
-            SGSTPercent = ColDec(r, "SGSTPercent", 0.75m),
-            SubTotal = ColDec(r, "SubTotal"),
-            GSTAmount = ColDec(r, "GSTAmount"),
-            CGSTAmount = ColDec(r, "CGSTAmount"),
-            SGSTAmount = ColDec(r, "SGSTAmount"),
-
-            // IGST — falls back to 3% / 0 for old rows
-            IGSTPercent = ColDec(r, "IGSTPercent", 3m),
-            IGSTAmount = ColDec(r, "IGSTAmount", 0m),
-
-            GrandTotal = ColDec(r, "GrandTotal"),
-            Remarks = Col(r, "Remarks"),
-            BranchName = Col(r, "BranchName"),
-            CreatedByName = Col(r, "CreatedByName"),
-        };
 
         private int? CurrentUserId()
         {
             var v = User.FindFirst("UserId")?.Value;
-            return int.TryParse(v, out int id) ? id : null;
+            return int.TryParse(v, out int id) && id > 0 ? id : null;
         }
 
         private int? CurrentBranchId()
@@ -905,29 +832,16 @@ namespace GoldAppV2.Controllers
         {
             if (!IsAdmin()) { TempData["Error"] = "Access denied. Only Admin can view invoices."; return RedirectToAction("Index", "Home"); }
 
-            var list = new List<InvoiceRecord>();
-            using var con = new SqlConnection(_conn);
-            using var cmd = new SqlCommand("dbo.sp_G_Invoice_GetAll", con) { CommandType = CommandType.StoredProcedure };
-            cmd.Parameters.AddWithValue("@BranchId", (object?)CurrentBranchId() ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@Search", string.IsNullOrWhiteSpace(search) ? DBNull.Value : (object)search);
-            con.Open();
-            using var r = cmd.ExecuteReader();
-            while (r.Read()) list.Add(MapReader(r));
             ViewBag.Search = search;
-            return View(list);
+            return View(_repo.GetAllInvoices(CurrentBranchId(), search));
         }
 
         // ── VIEW ─────────────────────────────────────
         public IActionResult View(int id)
         {
             if (!IsAdmin()) { TempData["Error"] = "Access denied. Only Admin can view invoices."; return RedirectToAction("Index", "Home"); }
-            using var con = new SqlConnection(_conn);
-            using var cmd = new SqlCommand("dbo.sp_G_Invoice_GetById", con) { CommandType = CommandType.StoredProcedure };
-            cmd.Parameters.AddWithValue("@Id", id);
-            con.Open();
-            using var r = cmd.ExecuteReader();
-            if (!r.Read()) { TempData["Error"] = "Invoice not found."; return RedirectToAction("Index"); }
-            var invoice = MapReader(r);
+            var invoice = _repo.GetInvoiceById(id);
+            if (invoice == null) { TempData["Error"] = "Invoice not found."; return RedirectToAction("Index"); }
 
             ViewBag.LogoBase64 = TryLoadLogoBase64();
             return View(invoice);
@@ -946,7 +860,7 @@ namespace GoldAppV2.Controllers
                     return "data:image/svg+xml;base64," + Convert.ToBase64String(bytes);
                 }
 
-                // Fallback to project logos folder (as provided by user)
+                // Fallback to project logos folder
                 var contentRoot = _env.ContentRootPath;
                 var alt = Path.Combine(contentRoot ?? string.Empty, "logos", "logo.svg");
                 if (System.IO.File.Exists(alt))
@@ -963,13 +877,8 @@ namespace GoldAppV2.Controllers
         public IActionResult Print(int id)
         {
             if (!IsAdmin()) { TempData["Error"] = "Access denied. Only Admin can print invoices."; return RedirectToAction("Index", "Home"); }
-            using var con = new SqlConnection(_conn);
-            using var cmd = new SqlCommand("dbo.sp_G_Invoice_GetById", con) { CommandType = CommandType.StoredProcedure };
-            cmd.Parameters.AddWithValue("@Id", id);
-            con.Open();
-            using var r = cmd.ExecuteReader();
-            if (!r.Read()) { TempData["Error"] = "Invoice not found."; return RedirectToAction("Index"); }
-            var invoice = MapReader(r);
+            var invoice = _repo.GetInvoiceById(id);
+            if (invoice == null) { TempData["Error"] = "Invoice not found."; return RedirectToAction("Index"); }
 
             ViewBag.LogoBase64 = TryLoadLogoBase64();
             return View(invoice);
@@ -984,27 +893,13 @@ namespace GoldAppV2.Controllers
             // Keeps the invoice in the same branch series as the sale (G-INV- / GB-INV-).
             string invoiceId = _repo.GetNextInvoiceIdForSale(saleId);
 
-            using (var con = new SqlConnection(_conn))
-            using (var cmd = new SqlCommand("dbo.sp_G_Invoice_Create", con) { CommandType = CommandType.StoredProcedure })
+            var (newId, message) = _repo.CreateInvoice(saleId, CurrentBranchId(), CurrentUserId());
+            if (newId > 0)
             {
-                cmd.Parameters.AddWithValue("@InvoiceId", invoiceId);
-                cmd.Parameters.AddWithValue("@SaleId", saleId);
-                cmd.Parameters.AddWithValue("@BranchId", (object?)CurrentBranchId() ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@CreatedBy", (object?)CurrentUserId() ?? DBNull.Value);
-                cmd.Parameters.AddWithValue("@Remarks", DBNull.Value);
-                con.Open();
-                using var r = cmd.ExecuteReader();
-                if (r.Read())
-                {
-                    int newId = r.GetInt32("NewId");
-                    if (newId > 0)
-                    {
-                        TempData["Success"] = $"Invoice {invoiceId} created successfully.";
-                        return RedirectToAction("Print", new { id = newId });
-                    }
-                    TempData["Error"] = r.IsDBNull(r.GetOrdinal("Message")) ? "Unknown error." : r.GetString("Message");
-                }
+                TempData["Success"] = $"Invoice {invoiceId} created successfully.";
+                return RedirectToAction("Print", new { id = newId });
             }
+            TempData["Error"] = string.IsNullOrEmpty(message) ? "Unknown error." : message;
             return RedirectToAction("Index");
         }
 
@@ -1014,13 +909,8 @@ namespace GoldAppV2.Controllers
         public IActionResult Delete(int id)
         {
             if (!IsAdmin()) { TempData["Error"] = "Access denied. Only Admin can delete invoices."; return RedirectToAction("Index", "Home"); }
-            using var con = new SqlConnection(_conn);
-            using var cmd = new SqlCommand("dbo.sp_G_Invoice_Delete", con) { CommandType = CommandType.StoredProcedure };
-            cmd.Parameters.AddWithValue("@Id", id);
-            cmd.Parameters.AddWithValue("@DeletedBy", (object?)CurrentUserId() ?? DBNull.Value);
-            con.Open();
-            int rows = (int)(cmd.ExecuteScalar() ?? 0);
-            TempData[rows > 0 ? "Success" : "Error"] = rows > 0
+            bool ok = _repo.DeleteInvoice(id, CurrentUserId());
+            TempData[ok ? "Success" : "Error"] = ok
                 ? "Invoice deleted successfully."
                 : "Invoice not found or already deleted.";
             return RedirectToAction("Index");

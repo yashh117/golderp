@@ -458,7 +458,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // LOG TO G_MessageLog
         // ═══════════════════════════════════════════════════
-        private void LogMessage(string refType, int refId, string refNo,
+        protected virtual void LogMessage(string refType, int refId, string refNo,
             string msgType, string recipient, string body,
             string status, string? error, int? userId)
         {
@@ -494,7 +494,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // GET ALL LOGS
         // ═══════════════════════════════════════════════════
-        public List<MessageLog> GetAllLogs()
+        public virtual List<MessageLog> GetAllLogs()
         {
             var list = new List<MessageLog>();
             try

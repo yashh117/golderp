@@ -21,6 +21,28 @@ ASP.NET Core MVC · Razor views · ADO.NET with stored procedures · SQL Server 
 
 ## Getting started
 
+### Quick start: demo mode (no database)
+
+`appsettings.json` ships with `"DemoMode": true`. In this mode the app runs on built-in fictional sample data held in memory. Everything works (create, edit, delete, print and export), and the data resets when the app restarts.
+
+```bash
+cd GoldAppV2_CLEAN
+dotnet run
+```
+
+Or with Docker:
+
+```bash
+docker build -t golderp .
+docker run -p 8080:8080 golderp
+```
+
+The repo includes a `render.yaml`, so it can be deployed for free on [Render](https://render.com) as a Docker web service.
+
+### Full mode (SQL Server)
+
+Set `"DemoMode": false`, then:
+
 1. **Create the database.** Run these scripts in order against SQL Server, LocalDB or SQL Express:
    ```
    Database/01_Schema.sql

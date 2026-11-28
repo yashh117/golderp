@@ -16,7 +16,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // BUY — GET NEXT ID
         // ═══════════════════════════════════════════════════
-        public string GetNextBuyId()
+        public virtual string GetNextBuyId()
         {
             try
             {
@@ -32,7 +32,7 @@ namespace GoldAppV2.Infrastructure
         }
 
         /// <summary>Get next Buy ID for a specific branch. Branch "A" uses SP, Branch "B" uses GB-BUY- prefix with app-level counter.</summary>
-        public string GetNextBuyIdForBranch(string branch)
+        public virtual string GetNextBuyIdForBranch(string branch)
         {
             if (branch != "B") return GetNextBuyId();
             try
@@ -54,7 +54,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // BUY — GET ALL
         // ═══════════════════════════════════════════════════
-        public List<BuyRecord> GetAllBuyRecords(string? search = null, string? item = null, int? branchId = null, int? createdBy = null)
+        public virtual List<BuyRecord> GetAllBuyRecords(string? search = null, string? item = null, int? branchId = null, int? createdBy = null)
         {
             var list = new List<BuyRecord>();
             try
@@ -78,7 +78,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // BUY — GET BY ID
         // ═══════════════════════════════════════════════════
-        public BuyRecord? GetBuyById(int id)
+        public virtual BuyRecord? GetBuyById(int id)
         {
             try
             {
@@ -97,7 +97,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // BUY — INSERT
         // ═══════════════════════════════════════════════════
-        public int InsertBuy(BuyRecord m, BuyImagePaths? paths = null, int? branchId = null, int? createdBy = null)
+        public virtual int InsertBuy(BuyRecord m, BuyImagePaths? paths = null, int? branchId = null, int? createdBy = null)
         {
             try
             {
@@ -152,7 +152,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // BUY — UPDATE
         // ═══════════════════════════════════════════════════
-        public bool UpdateBuy(BuyRecord m, int? updatedBy = null)
+        public virtual bool UpdateBuy(BuyRecord m, int? updatedBy = null)
         {
             try
             {
@@ -203,7 +203,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // BUY — DELETE
         // ═══════════════════════════════════════════════════
-        public void DeleteBuy(int id, int? deletedBy = null)
+        public virtual void DeleteBuy(int id, int? deletedBy = null)
         {
             try
             {
@@ -221,7 +221,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // BUY — REPORT
         // ═══════════════════════════════════════════════════
-        public List<BuyRecord> GetBuyReport(DateTime? from, DateTime? to, string? item = null, string? search = null, int? branchId = null)
+        public virtual List<BuyRecord> GetBuyReport(DateTime? from, DateTime? to, string? item = null, string? search = null, int? branchId = null)
         {
             var list = new List<BuyRecord>();
             try
@@ -245,7 +245,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // SALE — GET NEXT ID
         // ═══════════════════════════════════════════════════
-        public string GetNextSaleId()
+        public virtual string GetNextSaleId()
         {
             try
             {
@@ -261,7 +261,7 @@ namespace GoldAppV2.Infrastructure
         }
 
         /// <summary>Get next Sale ID for a specific branch. Branch "A" uses SP, Branch "B" uses GB-SAL- prefix with app-level counter.</summary>
-        public string GetNextSaleIdForBranch(string branch)
+        public virtual string GetNextSaleIdForBranch(string branch)
         {
             if (branch != "B") return GetNextSaleId();
             try
@@ -283,7 +283,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // SALE — GET ALL
         // ═══════════════════════════════════════════════════
-        public List<SaleRecord> GetAllSales(string? search = null, int? branchId = null, int? createdBy = null)
+        public virtual List<SaleRecord> GetAllSales(string? search = null, int? branchId = null, int? createdBy = null)
         {
             var list = new List<SaleRecord>();
             try
@@ -306,7 +306,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // SALE — GET BY ID
         // ═══════════════════════════════════════════════════
-        public SaleRecord? GetSaleById(int id)
+        public virtual SaleRecord? GetSaleById(int id)
         {
             try
             {
@@ -325,7 +325,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // SALE — INSERT
         // ═══════════════════════════════════════════════════
-        public int InsertSale(SaleRecord m, int? branchId = null, int? createdBy = null)
+        public virtual int InsertSale(SaleRecord m, int? branchId = null, int? createdBy = null)
         {
             try
             {
@@ -385,7 +385,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // SALE — UPDATE
         // ═══════════════════════════════════════════════════
-        public bool UpdateSale(SaleRecord m, int? updatedBy = null)
+        public virtual bool UpdateSale(SaleRecord m, int? updatedBy = null)
         {
             try
             {
@@ -442,7 +442,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // SALE — DELETE
         // ═══════════════════════════════════════════════════
-        public void DeleteSale(int id, int? deletedBy = null)
+        public virtual void DeleteSale(int id, int? deletedBy = null)
         {
             try
             {
@@ -460,7 +460,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // SALE — REPORT
         // ═══════════════════════════════════════════════════
-        public List<SaleRecord> GetSaleReport(DateTime? from, DateTime? to, string? search = null, int? branchId = null)
+        public virtual List<SaleRecord> GetSaleReport(DateTime? from, DateTime? to, string? search = null, int? branchId = null)
         {
             var list = new List<SaleRecord>();
             try
@@ -483,7 +483,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // INVOICE — GET NEXT ID
         // ═══════════════════════════════════════════════════
-        public string GetNextInvoiceId()
+        public virtual string GetNextInvoiceId()
         {
             try
             {
@@ -499,7 +499,7 @@ namespace GoldAppV2.Infrastructure
         }
 
         /// <summary>Next Invoice ID for a branch. Branch "A" uses the SP, Branch "B" uses the GB-INV- series.</summary>
-        public string GetNextInvoiceIdForBranch(string branch)
+        public virtual string GetNextInvoiceIdForBranch(string branch)
         {
             if (branch != "B") return GetNextInvoiceId();
             try
@@ -519,7 +519,7 @@ namespace GoldAppV2.Infrastructure
         }
 
         /// <summary>Next Invoice ID in the same branch series as the sale it belongs to.</summary>
-        public string GetNextInvoiceIdForSale(int saleId) =>
+        public virtual string GetNextInvoiceIdForSale(int saleId) =>
             GetNextInvoiceIdForBranch(GetSaleBranch(saleId));
 
         /// <summary>Branch of a sale, derived from its SaleId prefix ("GB-" = Branch B).</summary>
@@ -542,7 +542,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // INVOICE — CREATE
         // ═══════════════════════════════════════════════════
-        public (int newId, string message) CreateInvoice(int saleId, int? branchId = null, int? createdBy = null)
+        public virtual (int newId, string message) CreateInvoice(int saleId, int? branchId = null, int? createdBy = null)
         {
             try
             {
@@ -567,7 +567,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // INVOICE — GET ALL
         // ═══════════════════════════════════════════════════
-        public List<InvoiceRecord> GetAllInvoices(int? branchId = null)
+        public virtual List<InvoiceRecord> GetAllInvoices(int? branchId = null, string? search = null)
         {
             var list = new List<InvoiceRecord>();
             try
@@ -576,6 +576,7 @@ namespace GoldAppV2.Infrastructure
                 using var cmd = new SqlCommand("sp_G_Invoice_GetAll", conn)
                 { CommandType = CommandType.StoredProcedure, CommandTimeout = 60 };
                 cmd.Parameters.Add(new SqlParameter("@BranchId", SqlDbType.Int) { Value = branchId.HasValue ? (object)branchId.Value : DBNull.Value });
+                cmd.Parameters.Add(new SqlParameter("@Search", SqlDbType.NVarChar, 100) { Value = NullIfEmpty(search) });
                 conn.Open();
                 using var r = cmd.ExecuteReader();
                 while (r.Read()) list.Add(MapInvoice(r));
@@ -587,7 +588,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // INVOICE — GET BY ID
         // ═══════════════════════════════════════════════════
-        public InvoiceRecord? GetInvoiceById(int id)
+        public virtual InvoiceRecord? GetInvoiceById(int id)
         {
             try
             {
@@ -604,9 +605,27 @@ namespace GoldAppV2.Infrastructure
         }
 
         // ═══════════════════════════════════════════════════
+        // INVOICE — DELETE (soft)
+        // ═══════════════════════════════════════════════════
+        public virtual bool DeleteInvoice(int id, int? deletedBy = null)
+        {
+            try
+            {
+                using var conn = new SqlConnection(_connStr);
+                using var cmd = new SqlCommand("sp_G_Invoice_Delete", conn)
+                { CommandType = CommandType.StoredProcedure, CommandTimeout = 30 };
+                cmd.Parameters.Add(new SqlParameter("@Id", SqlDbType.Int) { Value = id });
+                cmd.Parameters.Add(new SqlParameter("@DeletedBy", SqlDbType.Int) { Value = deletedBy.HasValue ? (object)deletedBy.Value : DBNull.Value });
+                conn.Open();
+                return Convert.ToInt32(cmd.ExecuteScalar() ?? 0) > 0;
+            }
+            catch (Exception ex) { Log(ex); return false; }
+        }
+
+        // ═══════════════════════════════════════════════════
         // INVOICE — CHECK EXISTS
         // ═══════════════════════════════════════════════════
-        public (bool exists, int invoiceId) CheckInvoiceExists(int saleId)
+        public virtual (bool exists, int invoiceId) CheckInvoiceExists(int saleId)
         {
             try
             {
@@ -630,7 +649,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // DASHBOARD
         // ═══════════════════════════════════════════════════
-        public DashboardStats GetDashboardStats(int? branchId = null)
+        public virtual DashboardStats GetDashboardStats(int? branchId = null)
         {
             var stats = new DashboardStats();
             try
@@ -705,7 +724,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // INVENTORY STATS
         // ═══════════════════════════════════════════════════
-        public InventoryStats GetInventoryStats(int? branchId = null)
+        public virtual InventoryStats GetInventoryStats(int? branchId = null)
         {
             var inv = new InventoryStats();
             try
@@ -746,7 +765,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // MONTHLY METAL STATS
         // ═══════════════════════════════════════════════════
-        public MonthlyMetalStats GetMonthlyMetalStats(int? branchId = null, int? year = null, int? month = null)
+        public virtual MonthlyMetalStats GetMonthlyMetalStats(int? branchId = null, int? year = null, int? month = null)
         {
             var mm = new MonthlyMetalStats();
             try
@@ -781,7 +800,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // USER MANAGEMENT
         // ═══════════════════════════════════════════════════
-        public List<GoldUser> GetAllUsers()
+        public virtual List<GoldUser> GetAllUsers()
         {
             var list = new List<GoldUser>();
             try
@@ -810,7 +829,7 @@ namespace GoldAppV2.Infrastructure
             return list;
         }
 
-        public GoldUser? GetUserById(int userId)
+        public virtual GoldUser? GetUserById(int userId)
         {
             try
             {
@@ -839,7 +858,7 @@ namespace GoldAppV2.Infrastructure
             return null;
         }
 
-        public (int userId, string message) CreateUser(CreateUserViewModel m)
+        public virtual (int userId, string message) CreateUser(CreateUserViewModel m)
         {
             try
             {
@@ -862,7 +881,7 @@ namespace GoldAppV2.Infrastructure
             return (0, "Error creating user.");
         }
 
-        public bool UpdateUser(GoldUser u)
+        public virtual bool UpdateUser(GoldUser u)
         {
             try
             {
@@ -883,7 +902,7 @@ namespace GoldAppV2.Infrastructure
             catch (Exception ex) { Log(ex); return false; }
         }
 
-        public (bool success, string message) ChangePassword(int userId, string? oldPassword, string newPassword)
+        public virtual (bool success, string message) ChangePassword(int userId, string? oldPassword, string newPassword)
         {
             try
             {
@@ -902,7 +921,7 @@ namespace GoldAppV2.Infrastructure
             return (false, "Error changing password.");
         }
 
-        public void ToggleUserActive(int userId)
+        public virtual void ToggleUserActive(int userId)
         {
             try
             {
@@ -919,7 +938,7 @@ namespace GoldAppV2.Infrastructure
         // ═══════════════════════════════════════════════════
         // MESSAGE LOG
         // ═══════════════════════════════════════════════════
-        public List<MessageLog> GetAllLogs()
+        public virtual List<MessageLog> GetAllLogs()
         {
             var list = new List<MessageLog>();
             try
@@ -1088,6 +1107,9 @@ namespace GoldAppV2.Infrastructure
             Safe(r, "StateCode", v => m.StateCode = v as string);
             Safe(r, "PinCode", v => m.PinCode = v as string);
             Safe(r, "Email", v => m.Email = v as string);
+            Safe(r, "PaymentMode", v => m.PaymentMode = v as string);
+            Safe(r, "HSNCode", v => m.HSNCode = v as string);
+            Safe(r, "ArticlesJson", v => m.ArticlesJson = v as string);
             return m;
         }
 

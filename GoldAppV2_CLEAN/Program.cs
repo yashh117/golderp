@@ -4,14 +4,28 @@ using Microsoft.AspNetCore.DataProtection;  // ← ADD THIS
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Hosts such as Render tell the app which port to listen on through $PORT.
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrEmpty(port))
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 builder.Services.AddControllersWithViews();
 
-var connStr = builder.Configuration.GetConnectionString("GoldAppDb")
-    ?? throw new InvalidOperationException("Connection string 'GoldAppDb' not found.");
+// DemoMode = true → in-memory sample data, no SQL Server needed (resets on restart).
+if (builder.Configuration.GetValue<bool>("DemoMode"))
+{
+    builder.Services.AddSingleton<GoldRepository>(new DemoGoldRepository());
+    builder.Services.AddSingleton<MessageService>(new DemoMessageService(builder.Configuration));
+}
+else
+{
+    var connStr = builder.Configuration.GetConnectionString("GoldAppDb")
+        ?? throw new InvalidOperationException("Connection string 'GoldAppDb' not found.");
 
-builder.Services.AddSingleton(new GoldRepository(connStr));
+    builder.Services.AddSingleton(new GoldRepository(connStr));
+    builder.Services.AddSingleton(new MessageService(connStr, builder.Configuration));
+}
 builder.Services.AddSingleton<ImageService>();
-builder.Services.AddSingleton(new MessageService(connStr, builder.Configuration));
 
 // ── FIX: Persist Data Protection keys to disk ────
 //    Without this, keys are lost on every app restart → everyone gets logged out
