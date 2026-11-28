@@ -2,6 +2,10 @@
 
 A web-based ERP for a gold buying & selling business, built with **ASP.NET Core MVC (.NET 6)** and **SQL Server**.
 
+**🔗 Live demo: https://golderp-35b4.onrender.com**
+
+The demo runs on Render's free tier, so the first load after a quiet period can take 30–50 seconds while the server wakes up. It uses sample data that resets on restart, so feel free to add, edit and delete records.
+
 > **Demo project.** The business name *Aurum Gold Traders*, the GSTIN/PAN, the addresses and every customer in the seed data are fictional.
 
 ## Features
